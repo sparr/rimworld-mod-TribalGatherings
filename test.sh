@@ -7,7 +7,7 @@
 #
 # Tests, each in a new quicktest colony unless it loads a save:
 #   gathering      the Tribal gathering command, the gathering, its outcome, research, memories,
-#                  and the cooldown
+#                  the cooldown, and the "Need research bench" alert
 #   solo           the same with one colonist
 #   prioritized    one colonist with a prioritized cooking order, which the gathering clears
 #   advance        Advance to neolithic: disabled until the research is done, VFE Tribals'

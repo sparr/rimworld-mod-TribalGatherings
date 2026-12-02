@@ -130,6 +130,12 @@ namespace TribalGatherings.GameTests
                 Find.ResearchManager.SetCurrentProject(selected);
                 pool = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Count(d => d.CanStartNow && d.techLevel == TechLevel.Animal);
                 Info($"selected project {selected?.defName}, {pool} startable Animal projects");
+                var alert = new Alert_NeedResearchBench();
+                bool bench = map.listerBuildings.ColonistsHaveResearchBench();
+                Check("bench alert hidden for a Neolithic tribe with a gathering spot", bench || !alert.GetReport().active);
+                Faction.OfPlayer.def.techLevel = TechLevel.Industrial;
+                Check("bench alert shown for an Industrial colony", bench || alert.GetReport().active);
+                Faction.OfPlayer.def.techLevel = TechLevel.Neolithic;
             }
             float selectedBefore = selected == null ? 0f : Find.ResearchManager.GetProgress(selected);
 

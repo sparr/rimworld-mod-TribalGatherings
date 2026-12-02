@@ -68,6 +68,10 @@ Effects:
 - Visitors, with VFE Tribals' odds (`RitualOutcomeEffectWorker_TribalGathering.Apply`): half the time, a wild man joins, with a 25% chance on an encouraging outcome and 50% on an inspiring one; the other half, farm animals arrive, with a 10% chance on an uninspiring outcome, 25% on an encouraging one, and 50% on an inspiring one. VFE Tribals does both inside its ritual outcome worker, so they are copied rather than called. The wild man is a `VFET_Wildperson` of the player's faction, generated with Core's `PawnGenerator`, who walks in from the map edge. The farm animals come from Core's `FarmAnimalsWanderIn` incident. Each sends VFE Tribals' letter, and the farm animals letter is sent only if the incident ran.
 - A letter with the outcome, the quality level and its parts, and the research given.
 
+## Research bench alert
+
+Core's `Alert_NeedResearchBench` shows whenever a project is selected and the colony has no research bench. A postfix on its `GetReport` hides it when this mod is active, the player faction is Neolithic or lower, a player home map has an active player-owned gathering spot, and a tribal gathering would give the selected project points (`GatheringOutcome.Receives`, the same rules as the research effect above). Once the tribe is past Neolithic, or for a project the gatherings would not research, the alert shows as usual. `Alert_NeedResearchProject` needs no change: it shows only when the colony has a bench.
+
 ## Outcome of an era advancement
 
 No roll. If anyone attended, the faction advances to the era's tech level and gains its cornerstone point, with a letter carrying VFE Tribals' text for the era.

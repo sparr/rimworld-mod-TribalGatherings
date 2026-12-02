@@ -188,6 +188,12 @@ namespace TribalGatherings
             return points;
         }
 
+        // Whether a gathering would give the project any points.
+        public static bool Receives(ResearchProjectDef project)
+        {
+            return project != null && ResearchPool().Contains(project);
+        }
+
         private static List<ResearchProjectDef> ResearchPool()
         {
             List<ResearchProjectDef> pool = Startable(TechLevel.Animal);

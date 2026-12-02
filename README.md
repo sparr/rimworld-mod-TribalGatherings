@@ -9,6 +9,7 @@ VFE Tribals' tribal gathering and its era advancements are rituals, and the ritu
 - A tribal gathering's result (ineffective, uninspiring, encouraging, or inspiring) depends on the attendees' Intellectual skill, their number, and whether it is held at a campfire. It gives VFE Tribals' mood memories, research points for the earliest available projects, and a chance of a wild man joining or farm animals arriving.
 - Right-click the Tribal gathering command to hold it there every day at that hour.
 - An advancement moves the tribe to the next tech level and gives VFE Tribals' cornerstone point.
+- The "Need research bench" alert stays hidden while a tribe with a gathering spot has selected a project its gatherings research.
 
 ## Other mods
 

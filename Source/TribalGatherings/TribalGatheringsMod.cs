@@ -84,4 +84,21 @@ namespace TribalGatherings
 
         public static bool Prefix() => !TribalGatheringsMod.Active;
     }
+
+    // Vanilla's "Need research bench" alert fires whenever a project is selected and the colony
+    // has no research bench. A tribe that can hold tribal gatherings at a gathering spot, and whose
+    // gatherings would give the selected project points, does not need one for it.
+    [HarmonyPatch(typeof(Alert_NeedResearchBench), nameof(Alert_NeedResearchBench.GetReport))]
+    public static class Alert_NeedResearchBench_GetReport_Patch
+    {
+        public static void Postfix(ref AlertReport __result)
+        {
+            if (!__result.active || !TribalGatheringsMod.Active || Faction.OfPlayer.def.techLevel > TechLevel.Neolithic)
+                return;
+            if (!Find.Maps.Any(m => m.IsPlayerHome && m.gatherSpotLister.activeSpots.Any(s => s.parent.Faction == Faction.OfPlayer)))
+                return;
+            if (GatheringOutcome.Receives(Find.ResearchManager.GetProject()))
+                __result = false;
+        }
+    }
 }

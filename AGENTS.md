@@ -6,7 +6,7 @@ Any new use of base-game code must be code the base game itself runs without an 
 
 ## Layout
 
-- `Source/TribalGatherings/TribalGatheringsMod.cs`: Harmony setup, `Active` (Ideology not active), and the patches: hide VFE's ritual gizmos, add commands to `CompGatherSpot`, skip VFE's `TryRegisterAdvancementObligation`, and stop VFE Tribals Auto Gathering's component tick.
+- `Source/TribalGatherings/TribalGatheringsMod.cs`: Harmony setup, `Active` (Ideology not active), and the patches: hide VFE's ritual gizmos, add commands to `CompGatherSpot`, skip VFE's `TryRegisterAdvancementObligation`, stop VFE Tribals Auto Gathering's component tick, and hide the "Need research bench" alert while gatherings research the selected project.
 - `Source/TribalGatherings/GameComponent_TribalGatherings.cs`: the daily limit, the daily schedule, and taking over Auto Gathering's schedule.
 - `Source/TribalGatherings/GatheringCommands.cs`: the commands (with the schedule's right-click menu and marker), their disabled reasons, and starting a gathering. Also a `GatheringWorker` for the `TG_TribalGathering` def.
 - `Source/TribalGatherings/LordJob_TribalGathering.cs`: the lord job (opening toil, then Core's `LordToil_Party`), sounds, attendance, and the opening toil.

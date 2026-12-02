@@ -117,10 +117,12 @@ launch() {
 			-tgtest="$list" -tgreport="$run" || status=$?
 		[ -f "$run/Player.log" ] && mv "$run/Player.log" "$run/Player-$name.log"
 		[ "$rw_steam_ok" = 1 ] || break
-		# 1.6 sometimes crashes in its garbage collector while starting, before any mod loads.
+		# 1.6 sometimes crashes in Mono's incremental garbage collector while it reads the mods'
+		# XML on several threads, before this mod's code runs (see AGENTS.md).
 		if grep -q 'Caught fatal signal' "$run/Player-$name.log" 2>/dev/null && ! grep -q '\[TGTest\]' "$run/Player-$name.log"; then
 			echo "  the game crashed while starting, before the tests loaded; trying again"
 			cp "$run/Player-$name.log" "$run/Player-$name-crash$try.log"
+			cp "$run/stdout.txt" "$run/stdout-$name-crash$try.txt"
 			continue
 		fi
 		break

@@ -4,7 +4,7 @@
 	<author>Sparr</author>
 	<packageId>sparr.tribalgatherings</packageId>
 	<url>https://github.com/sparr/rimworld-mod-TribalGatherings</url>
-	<modVersion>0.1.0</modVersion>
+	<modVersion>0.2.0</modVersion>
 	<supportedVersions>
 		<li>1.6</li>
 		<li>1.7</li>
@@ -26,7 +26,24 @@
 		<li>brrainz.harmony</li>
 		<li>OskarPotocki.VFE.Tribals</li>
 	</loadAfter>
-	<description>For Vanilla Factions Expanded - Tribals players who don't have the Ideology expansion: replaces VFE Tribals' ritual-based gatherings with gatherings built on the base game's parties.
+	<description>For Vanilla Factions Expanded - Tribals players who don't have the Ideology expansion.
+
+VFE Tribals' tribal gathering and its era advancements are rituals, and the ritual system belongs to RimWorld's expansions. Without Ideology, this mod replaces them with simpler gatherings built on the base game's parties and weddings:
+- Every gathering spot and campfire gets a Tribal gathering command (Neolithic and earlier, once a day) and an Advance to command for the next era, available once the current era's research is done.
+- Every colonist is invited and joins when free, as with a party. The organizer opens the gathering beside the spot while the others watch, and then everyone socializes.
+- A tribal gathering's result (ineffective, uninspiring, encouraging, or inspiring) depends on the attendees' Intellectual skill, their number, and whether it is held at a campfire. It gives VFE Tribals' mood memories, research points for the earliest available projects, and a chance of a wild man joining or farm animals arriving.
+- Right-click the Tribal gathering command to hold it there every day at that hour.
+- An advancement moves the tribe to the next tech level and gives VFE Tribals' cornerstone point.
+- The "Need research bench" alert stays hidden while a tribe with a gathering spot has selected a project its gatherings research.
+
+Other mods:
+- Progression: Core: its settings for the share of an era's research needed to advance and for giving a gathering's research to the selected project apply, and the fires it adds to the campfire bonus (Medieval Overhaul's pyres and hearth, ReBuild: Doors and Corners' fireplaces, and VFE Medieval 2's hearths) count.
+- VFE Tribals Auto Gathering: its daily schedule is taken over.
+- Ideology: with it active, this mod does nothing and VFE Tribals' rituals are used.
+
+Requires Harmony and Vanilla Factions Expanded - Tribals. Supports RimWorld 1.6 and 1.7. VFE Tribals lists Ideology as a required mod, so the mod list warns that it is missing; with this mod, that warning can be ignored.
+
+Safe to add to an existing save. Remove it only when no gathering is under way: colonists who were at a gathering when the game was saved are left stuck without it.
 
 https://github.com/sparr/rimworld-mod-TribalGatherings</description>
 </ModMetaData>

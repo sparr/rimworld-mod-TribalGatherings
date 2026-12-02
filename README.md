@@ -19,7 +19,7 @@ VFE Tribals' tribal gathering and its era advancements are rituals, and the ritu
 
 Requires Harmony and Vanilla Factions Expanded - Tribals. Supports RimWorld 1.6 and 1.7. VFE Tribals lists Ideology as a required mod, so the mod list warns that it is missing; with this mod, that warning can be ignored.
 
-Safe to add to an existing save.
+Safe to add to an existing save. Remove it only when no gathering is under way: colonists who were at a gathering when the game was saved are left stuck without it.
 
 ## Development
 

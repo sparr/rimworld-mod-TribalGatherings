@@ -27,6 +27,9 @@
 #   schedule-auto  with VFE Tribals Auto Gathering: its schedule is taken over
 #   reload         VFE's ritual precepts, as in an old save, removed on load and not back after
 #   add            a VFE Tribals game saved without this mod, then loaded with it
+#   remove         a game saved with this mod and a schedule, then loaded without it
+#   remove-busy    the same, saved mid-gathering: a known limitation (the gathering's colonists
+#                  are left in a lord the game cannot load), reported, not checked
 #
 # Environment (or local.env in this directory, gitignored; start from local.env.example):
 #   RIMWORLD_COPIES    runnable game copies, one dir per version (see Tests/rimworld-env.sh)
@@ -48,7 +51,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area rightclick schedule schedule-auto reload add)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area rightclick schedule schedule-auto reload add remove remove-busy)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -67,6 +70,8 @@ MOD="sparr.tribalgatherings=$TG_BUILD"
 steps() {
 	case $1 in
 	add) echo save-without load-into ;;
+	remove) echo save-with-idle load-without ;;
+	remove-busy) echo save-with load-without-busy ;;
 	*) echo "$1" ;;
 	esac
 }
@@ -74,7 +79,8 @@ steps() {
 # each can run. A save is made in an earlier launch than the one that loads it.
 LAUNCHES=(
 	"without:none:save-without"
-	"with:mod:gathering solo prioritized advance early multi area rightclick schedule reload load-into"
+	"with:mod:gathering solo prioritized advance early multi area rightclick schedule reload load-into save-with-idle save-with"
+	"removed:none:load-without load-without-busy"
 	"auto:auto:schedule-auto"
 )
 

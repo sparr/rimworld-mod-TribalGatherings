@@ -17,10 +17,14 @@ namespace TribalGatherings.GameTests
     {
         private const int GatheringTimeout = 12000;
         private const string OldSave = "tg-without";
+        private const string NewSave = "tg-with-idle";
+        private const string BusySave = "tg-with-busy";
 
         public static string SaveToLoad(string scenario)
         {
             if (scenario == "load-into") return OldSave;
+            if (scenario == "load-without") return NewSave;
+            if (scenario == "load-without-busy") return BusySave;
             return null;
         }
 
@@ -41,6 +45,10 @@ namespace TribalGatherings.GameTests
                 case "reload": return Reload();
                 case "save-without": return SaveWithout();
                 case "load-into": return LoadInto();
+                case "save-with": return SaveWith(true);
+                case "save-with-idle": return SaveWith(false);
+                case "load-without": return LoadWithout(false);
+                case "load-without-busy": return LoadWithout(true);
             }
             return null;
         }
@@ -563,6 +571,55 @@ namespace TribalGatherings.GameTests
             Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
             List<LogMessage> e = Errors(errors);
             Check("no errors during the gathering", e.Count == 0, Tests.Describe(e));
+        }
+
+        // A game with this mod's state in it: a schedule, and with "busy", a gathering under way.
+        private static IEnumerator<Wait> SaveWith(bool busy)
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            RightClick(spot).action();
+            if (busy)
+            {
+                Command(spot, GatheringLabel).action();
+                yield return new Wait("the gathering's second toil", () => Gathering?.CurLordToil is LordToil_Party, 3000);
+            }
+            Check(busy ? "a gathering under way and a schedule" : "a schedule", IsScheduled(spot) && (Gathering != null) == busy);
+            GameDataSaveLoader.SaveGame(busy ? BusySave : NewSave);
+            yield return Wait.Ticks(10);
+        }
+
+        // That game, loaded with this mod removed. The game's own errors about the missing
+        // classes are expected while loading; after that the game should run without errors.
+        // Saved mid-gathering ("busy"), the gathering's colonists keep a lord whose job could not
+        // be loaded and cannot pick jobs, as with any mod's lord job: a known limitation, reported
+        // rather than checked.
+        private static IEnumerator<Wait> LoadWithout(bool busy)
+        {
+            Check("TribalGatherings is not loaded", !TribalGatheringsLoaded);
+            // Errors in each 500-tick window, until one has none.
+            var windows = new List<int>();
+            for (int i = 0; i < 12 && (windows.Count == 0 || windows[windows.Count - 1] > 0); i++)
+            {
+                int before = LogSeen.Count;
+                yield return Wait.Ticks(500);
+                windows.Add(Errors(before).Count);
+            }
+            List<LogMessage> all = Errors(ScenarioStart);
+            foreach (var g in all.GroupBy(m => m.text.Split('\n')[0]))
+                Info($"{g.Count()} x {g.Key}");
+            Info($"errors per 500 ticks after loading: {string.Join(", ", windows)}");
+            bool stop = windows[0] == 0 || windows.Count > 1 && windows[1] == 0;
+            int stuck = CurMap.mapPawns.FreeColonistsSpawned.Count(p => p.GetLord() != null && p.GetLord().CurLordToil == null);
+            if (busy)
+                Info($"known limitation: errors stop within 500 ticks {stop}, colonists left in the unloadable gathering {stuck}");
+            else
+            {
+                Check("errors stop within 500 ticks of loading", stop, string.Join(", ", windows));
+                Check("no colonist left in a broken lord", stuck == 0, $"{stuck}");
+            }
+            Check("no lord without a job", CurMap.lordManager.lords.All(l => l.LordJob != null));
+            Info($"errors in all {all.Count}, colonists {CurMap.mapPawns.FreeColonistsSpawnedCount}, lords {string.Join(", ", CurMap.lordManager.lords.Select(l => l.LordJob?.GetType().Name ?? "null"))}");
         }
     }
 }

@@ -19,7 +19,7 @@ Only when Ideology is not active (`ModsConfig.IdeologyActive` is false). With Id
 Every active gathering spot (`CompGatherSpot`: party spots, campfires, and anything else with the comp) gets up to two commands, added by a postfix on `CompGatherSpot.CompGetGizmosExtra`:
 
 - **Tribal gathering**, while the player faction's tech level is Neolithic or lower. One per day (60,000 ticks), like the ritual's cooldown.
-- **Advance to <era>**, when VFE Tribals has an `EraAdvancementDef` for the next tech level. Disabled, with the reason, while a project at the current tech level that needs no techprints can still be started, as for VFE Tribals' advancement rituals. Its description ends with VFE Tribals' text for the advancement ritual, from its outcome def (`VFET_AdvanceTo<level>_Outcome`); the era's own description is the text of the letter sent after advancing.
+- **Advance to <era>**, when VFE Tribals has an `EraAdvancementDef` for the next tech level. Disabled, with the reason, while a project at the current tech level that needs no techprints can still be started, as for VFE Tribals' advancement rituals. With Progression: Core, its setting for the share of those projects that must be finished applies instead (see Compatibility). Its description ends with VFE Tribals' text for the advancement ritual, from its outcome def (`VFET_AdvanceTo<level>_Outcome`); the era's own description is the text of the letter sent after advancing.
 
 Both are disabled while another gathering or ritual is running on the map (and Advance while another advancement is running on any map), while the map is in danger, or when no colonist can organize. There is no dialog. Pressing a command checks these again, because with several spots selected the game runs every selected spot's command: the first one starts, and the rest are stopped by the running gathering or the cooldown. An advancement also does nothing if the tribe has already reached its era.
 
@@ -56,7 +56,7 @@ The result is one of VFE Tribals' four outcomes: ineffective, uninspiring, encou
 
 - 1, plus a quarter of the attendees' mean Intellectual skill, rounded,
 - plus 1 with at least 5 attendees, and 2 with at least 10,
-- plus 1 when the spot is a fire: a campfire, a VFE large fire, or anything else listed in the campfire bonus of VFE Tribals' gathering outcome (`VFET_TribalGathering_Outcome`). Only that def's data is read.
+- plus 1 when the spot is a fire: a campfire, a VFE large fire, or anything else listed in the campfire bonus of VFE Tribals' gathering outcome (`VFET_TribalGathering_Outcome`), which Progression: Core extends with pyres, hearths, and fireplaces. Only that def's data is read.
 
 `inspired` is true when the organizer has a creativity inspiration, which the gathering does not consume. Awful maps to ineffective, poor to uninspiring, normal and good to encouraging, and excellent or better to inspiring.
 
@@ -64,7 +64,7 @@ What this approximates: VFE Tribals' outcome weights are fixed for the two bad o
 
 Effects:
 - Each attendee gets the outcome's memory, scaled by attendance as a party scales its memory.
-- Research: 2, 4, 8, or 12 points per attendee (the numbers in VFE Tribals' description), given to the startable Animal-level projects, or Neolithic ones when no Animal ones remain. The current project, if it is one of them, gets half; the rest is split among the others in random shares. Projects that complete get the usual research completion dialog (`ResearchManager.AddProgress`).
+- Research: 2, 4, 8, or 12 points per attendee (the numbers in VFE Tribals' description), given to the startable Animal-level projects, or Neolithic ones when no Animal ones remain. The current project, if it is one of them, gets half; the rest is split among the others in random shares. With Progression: Core's setting for it (on by default), the current project gets every point when it is an Animal or Neolithic project that can be researched. Projects that complete get the usual research completion dialog (`ResearchManager.AddProgress`).
 - Visitors, with VFE Tribals' odds (`RitualOutcomeEffectWorker_TribalGathering.Apply`): half the time, a wild man joins, with a 25% chance on an encouraging outcome and 50% on an inspiring one; the other half, farm animals arrive, with a 10% chance on an uninspiring outcome, 25% on an encouraging one, and 50% on an inspiring one. VFE Tribals does both inside its ritual outcome worker, so they are copied rather than called. The wild man is a `VFET_Wildperson` of the player's faction, generated with Core's `PawnGenerator`, who walks in from the map edge. The farm animals come from Core's `FarmAnimalsWanderIn` incident. Each sends VFE Tribals' letter, and the farm animals letter is sent only if the incident ran.
 - A letter with the outcome, the quality level and its parts, and the research given.
 
@@ -75,6 +75,14 @@ Core's `Alert_NeedResearchBench` shows whenever a project is selected and the co
 ## Outcome of an era advancement
 
 No roll. If anyone attended, the faction advances to the era's tech level and gains its cornerstone point, with a letter carrying VFE Tribals' text for the era.
+
+## Compatibility
+
+Progression: Core (`ferny.progressioncore`) changes VFE Tribals' ritual versions with transpilers on its ritual classes, which this mod's gatherings do not use. Its two settings are read by reflection from `ProgressionCore.ProgressionCoreSettings` when it is loaded:
+- `researchComplectionPercent` (default 100%): the share of the current tech level's projects, without techprints, that must be finished before advancing, when some can still be started.
+- `allPointsToSelectedProject` (default on): see the research effect above.
+
+Its "ready to advance" letter does not involve rituals and works as it does without this mod.
 
 ## Not covered
 

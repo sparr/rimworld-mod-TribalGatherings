@@ -118,13 +118,20 @@ namespace TribalGatherings
         }
 
         // VFE Tribals' requirement: no project of the current tech level (without techprints) can
-        // still be started.
+        // still be started. With Progression: Core, its share of finished projects is enough.
         public static string ResearchReason()
         {
             TechLevel tech = Faction.OfPlayer.def.techLevel;
-            if (DefDatabase<ResearchProjectDef>.AllDefsListForReading.Any(p => p.techLevel == tech && p.techprintCount == 0 && p.CanStartNow))
-                return "TG_ResearchReason".Translate().ToString();
-            return null;
+            List<ResearchProjectDef> projects = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(p => p.techLevel == tech && p.techprintCount == 0).ToList();
+            if (!projects.Any(p => p.CanStartNow))
+                return null;
+            float required = Progression.RequiredCompletion;
+            float done = projects.Count(p => p.IsFinished) / (float)projects.Count;
+            if (done >= required)
+                return null;
+            return required >= 1f
+                ? "TG_ResearchReason".Translate().ToString()
+                : "TG_ResearchReasonShare".Translate(required.ToStringPercent(), done.ToStringPercent()).ToString();
         }
 
         public static bool Start(Thing spot, EraAdvancementDef era)

@@ -14,7 +14,6 @@ namespace TribalGatherings
         private static readonly int[] PointsPerAttendee = { 2, 4, 8, 12 };
         private static readonly float[] WildManChance = { 0f, 0f, 0.25f, 0.5f };
         private static readonly float[] FarmAnimalsChance = { 0f, 0.1f, 0.25f, 0.5f };
-        private static HashSet<ThingDef> fires;
 
         public static void AdvanceEra(LordJob_TribalGathering job, EraAdvancementDef era)
         {
@@ -38,7 +37,7 @@ namespace TribalGatherings
             float mean = skills.Count > 0 ? (float)skills.Average() : 0f;
             int fromSkill = 1 + Mathf.RoundToInt(mean / 4f);
             int attendance = (attendees.Count >= 5 ? 1 : 0) + (attendees.Count >= 10 ? 1 : 0);
-            bool fire = target != null && IsFire(target.def);
+            bool fire = target != null && Progression.IsFire(target.def);
             var list = new List<string> { "TG_QualityMeanSkill".Translate(fromSkill, mean.ToString("0.#")) };
             if (attendance > 0)
                 list.Add("TG_QualityAttendance".Translate(attendance, attendees.Count));
@@ -46,25 +45,6 @@ namespace TribalGatherings
                 list.Add("TG_QualityFire".Translate(target.def.label));
             parts = list.ToCommaList();
             return Mathf.Clamp(fromSkill + attendance + (fire ? 1 : 0), 0, 20);
-        }
-
-        // The things that count as a campfire: the list in VFE Tribals' gathering outcome def. Only
-        // the def's data is read.
-        private static bool IsFire(ThingDef def)
-        {
-            if (fires == null)
-            {
-                fires = new HashSet<ThingDef> { ThingDefOf.Campfire };
-                ThingDef large = DefDatabase<ThingDef>.GetNamedSilentFail("VFET_LargeFire");
-                if (large != null)
-                    fires.Add(large);
-                RitualOutcomeEffectDef outcome = DefDatabase<RitualOutcomeEffectDef>.GetNamedSilentFail("VFET_TribalGathering_Outcome");
-                if (outcome?.comps != null)
-                    foreach (RitualOutcomeComp comp in outcome.comps)
-                        if (comp is RitualOutcomeComp_RitualTargetDefs targets && targets.defs != null)
-                            fires.UnionWith(targets.defs.Where(d => d != null));
-            }
-            return def != null && fires.Contains(def);
         }
 
         // A gathering that ended early scales its level as a ritual scales its quality: from 25%,
@@ -165,6 +145,11 @@ namespace TribalGatherings
             if (pool.Count == 0)
                 return 0;
             ResearchProjectDef current = Find.ResearchManager.GetProject();
+            if (TakesAllPoints(current))
+            {
+                Find.ResearchManager.AddProgress(current, points);
+                return points;
+            }
             int left = points;
             if (current != null && pool.Contains(current))
             {
@@ -191,7 +176,14 @@ namespace TribalGatherings
         // Whether a gathering would give the project any points.
         public static bool Receives(ResearchProjectDef project)
         {
-            return project != null && ResearchPool().Contains(project);
+            return project != null && (TakesAllPoints(project) || ResearchPool().Contains(project));
+        }
+
+        // Progression: Core's setting (on by default) gives every point to the selected project.
+        private static bool TakesAllPoints(ResearchProjectDef project)
+        {
+            return Progression.AllPointsToSelected && project != null && project.CanStartNow
+                && (project.techLevel == TechLevel.Animal || project.techLevel == TechLevel.Neolithic);
         }
 
         private static List<ResearchProjectDef> ResearchPool()

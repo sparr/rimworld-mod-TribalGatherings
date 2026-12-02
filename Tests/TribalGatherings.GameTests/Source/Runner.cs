@@ -261,6 +261,8 @@ namespace TribalGatherings.GameTests
 
         public static float TotalResearch => DefDatabase<ResearchProjectDef>.AllDefsListForReading.Sum(d => Find.ResearchManager.GetProgress(d));
 
+        public static bool ProgressionLoaded => Type("ProgressionCore.ProgressionCoreSettings") != null;
+
         public static void PlantVfeRituals()
         {
             foreach (PreceptDef d in DefDatabase<PreceptDef>.AllDefsListForReading.Where(d => d.preceptClass == typeof(Precept_Ritual) && d.defName.StartsWith("VFET_")))

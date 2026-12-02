@@ -9,6 +9,7 @@
 	<TG_DangerReason>Not while the colony is in danger.</TG_DangerReason>
 	<TG_NoOrganizerReason>Nobody is free to organize it.</TG_NoOrganizerReason>
 	<TG_ResearchReason>Research every project of the current tech level first.</TG_ResearchReason>
+	<TG_ResearchReasonShare>Research {0} of the current tech level's projects first ({1} done).</TG_ResearchReasonShare>
 	<TG_LordReport>Attending a tribal gathering</TG_LordReport>
 	<TG_Started>{ORGANIZER_labelShort} has called the tribe together: {GATHERING}.</TG_Started>
 	<TG_OpeningOver>{0}: the introduction is over and the gathering is beginning.</TG_OpeningOver>

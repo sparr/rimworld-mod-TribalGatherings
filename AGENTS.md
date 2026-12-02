@@ -10,7 +10,7 @@ Any new use of base-game code must be code the base game itself runs without an 
 - `Source/TribalGatherings/GameComponent_TribalGatherings.cs`: the daily limit, the daily schedule, and taking over Auto Gathering's schedule.
 - `Source/TribalGatherings/GatheringCommands.cs`: the commands (with the schedule's right-click menu and marker), their disabled reasons, and starting a gathering. Also a `GatheringWorker` for the `TG_TribalGathering` def.
 - `Source/TribalGatherings/LordJob_TribalGathering.cs`: the lord job (opening toil, then Core's `LordToil_Party`), sounds, attendance, and the opening toil.
-- `Source/TribalGatherings/Compatibility.cs`: removing VFE's ritual precepts.
+- `Source/TribalGatherings/Compatibility.cs`: removing VFE's ritual precepts, and Progression: Core's settings and fire list.
 - `Source/TribalGatherings/GatheringOutcome.cs`: the quality level, the roll (`QualityUtility.GenerateQualityCreatedByPawn`), memories, research, visitors, era advancement, and letters.
 - `Common/Defs/Gatherings.xml`: the `GatheringDef` and the organizer's opening duty.
 - `Common/Patches/Thoughts.xml`: VFE's four gathering memories become `Thought_Memory` without Ideology.
@@ -36,3 +36,5 @@ The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGath
 ## Testing
 
 `./test.sh [1.7] [1.6] [-- test...]` builds the mod and its test mod, `Tests/TribalGatherings.GameTests/`, then runs the tests in game, isolated as `play.sh` is, with Harmony, Vanilla Expanded Framework, and VFE Tribals from the Workshop. The script's header lists the tests: the gathering (plain, one colonist, a colonist with a prioritized order, ending early, two spots pressed in one click, and the spot outside colonists' allowed areas), the era advancement, the wild man and farm animals outcomes, the daily schedule (including a real right-click on the disabled command, which needs a display: `GAME_DISPLAY=gamescope` on 1.7), taking over VFE Tribals Auto Gathering's schedule (with that mod), removing VFE's ritual precepts on load, and adding the mod to a VFE Tribals save. The test mod reaches this mod and VFE Tribals by reflection, so it loads without them. A launch runs several scenarios, each from the main menu in a new quicktest colony or a save, and returns to the main menu between them; each mod set (without this mod, with it, and with Auto Gathering) is a separate launch. Each scenario writes a report of PASS, FAIL, and INFO lines to `Tests/out/<game version>/report-<scenario>.txt`, beside each launch's `Player-<launch>.log`.
+
+Progression: Core changes two rules (`Compatibility.cs`). Its branches are not covered by `test.sh`, which runs without it.

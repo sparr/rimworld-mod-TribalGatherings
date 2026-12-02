@@ -129,7 +129,7 @@ namespace TribalGatherings.GameTests
                 selected = DefDatabase<ResearchProjectDef>.AllDefsListForReading.FirstOrDefault(d => d.CanStartNow && d.techLevel == TechLevel.Animal);
                 Find.ResearchManager.SetCurrentProject(selected);
                 pool = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Count(d => d.CanStartNow && d.techLevel == TechLevel.Animal);
-                Info($"selected project {selected?.defName}, {pool} startable Animal projects");
+                Info($"selected project {selected?.defName}, {pool} startable Animal projects, Progression {ProgressionLoaded}");
                 var alert = new Alert_NeedResearchBench();
                 bool bench = map.listerBuildings.ColonistsHaveResearchBench();
                 Check("bench alert hidden for a Neolithic tribe with a gathering spot", bench || !alert.GetReport().active);
@@ -163,8 +163,8 @@ namespace TribalGatherings.GameTests
             {
                 float toSelected = Find.ResearchManager.GetProgress(selected) - selectedBefore;
                 Info($"research {gained:F0}, to the selected project {toSelected:F0}");
-                if (pool == 1)
-                    Check("the only startable project gets every point", Mathf.Approximately(toSelected, gained) || selected.IsFinished, $"{toSelected} of {gained}");
+                if (ProgressionLoaded || pool == 1)
+                    Check(pool == 1 ? "the only startable project gets every point" : "Progression: all points to the selected project", Mathf.Approximately(toSelected, gained) || selected.IsFinished, $"{toSelected} of {gained}");
                 else
                     Check("about half to the selected project", selected.IsFinished || (toSelected >= gained / 2 - 1 && toSelected < gained), $"{toSelected} of {gained}");
             }
@@ -194,8 +194,9 @@ namespace TribalGatherings.GameTests
             Progress[left] = 0f;
             string label = AdvanceLabel(TechLevel.Neolithic);
             Command_Action command = Command(spot, label);
-            Info($"with {left.defName} unfinished: {Describe(command)}");
-            Check("advancing needs every startable project", command != null && command.Disabled && command.disabledReason == "TG_ResearchReason".Translate().ToString(), Describe(command));
+            Info($"with {left.defName} unfinished: {Describe(command)}; Progression {ProgressionLoaded}");
+            if (!ProgressionLoaded)
+                Check("advancing needs every startable project", command != null && command.Disabled && command.disabledReason == "TG_ResearchReason".Translate().ToString(), Describe(command));
             Find.ResearchManager.FinishProject(left, doCompletionDialog: false, null, doCompletionLetter: false);
             command = Command(spot, label);
             Check("advance command is enabled once the research is done", command != null && !command.Disabled, Describe(command));

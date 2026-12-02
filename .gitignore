@@ -1,6 +1,8 @@
 # Build output
 Source/**/bin/
+Tests/**/bin/
 Source/**/obj/
+Tests/**/obj/
 # Test output and play sessions
 Tests/out/
 # Paths on this machine for play.sh
@@ -9,3 +11,5 @@ local.env
 Assets.zip*
 # Python bytecode
 __pycache__/
+# Test mod builds
+Tests/TribalGatherings.GameTests/1.*/Assemblies/

@@ -16,7 +16,7 @@ Requires Harmony and Vanilla Factions Expanded - Tribals. Supports RimWorld 1.6 
 
 ## Development
 
-`./play.sh` starts a game with the current build. It reads this machine's paths from `local.env` (see `local.env.example`). `AGENTS.md` has the details.
+`./play.sh` starts a game with the current build, and `./test.sh` runs the in-game tests. Both read this machine's paths from `local.env` (see `local.env.example`). `AGENTS.md` has the details.
 
 `DESIGN.md` describes how it works.
 

@@ -1,4 +1,4 @@
-# Used by play.sh: launching a game copy in isolation. Source, don't run.
+# Shared by test.sh and play.sh: launching a game copy in isolation. Source, don't run.
 #
 # Every launch gets a fresh or dedicated HOME, XDG_CONFIG_HOME, and -savedatafolder,
 # so the user's real profile is never read or written, and the Steam API cannot find

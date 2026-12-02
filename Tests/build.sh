@@ -1,4 +1,4 @@
-# Sourced by play.sh. tg_build builds the mod (to Source/TribalGatherings/bin/, not
+# Sourced by play.sh and test.sh. tg_build builds the mod (to Source/TribalGatherings/bin/, not
 # the committed release DLLs) and stages it as a mod folder at $TG_BUILD.
 TG_BUILD=$ROOT/Tests/out/build
 

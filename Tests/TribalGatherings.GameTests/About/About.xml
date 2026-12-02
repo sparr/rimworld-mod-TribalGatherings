@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+	<name>TribalGatherings Game Tests</name>
+	<author>Sparr</author>
+	<packageId>sparr.tribalgatherings.gametests</packageId>
+	<supportedVersions>
+		<li>1.6</li>
+		<li>1.7</li>
+	</supportedVersions>
+	<loadAfter>
+		<li>brrainz.harmony</li>
+		<li>OskarPotocki.VFE.Tribals</li>
+		<li>sk.tribalsautogathering</li>
+		<li>sparr.tribalgatherings</li>
+	</loadAfter>
+	<description>In-game tests for TribalGatherings. Does nothing unless the game is started with -tgtest=&lt;scenario&gt; and -tgreport=&lt;report path&gt;, in which case it runs the scenario, writes the report, and quits. Loads without TribalGatherings, for the scenarios that make or load a save without it.</description>
+</ModMetaData>

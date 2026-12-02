@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using RimWorld;
+using Verse;
+using UnityEngine;
+using Verse.AI;
+using Verse.AI.Group;
+using static TribalGatherings.GameTests.Reach;
+using static TribalGatherings.GameTests.Tests;
+
+namespace TribalGatherings.GameTests
+{
+    // Each scenario runs in a new quicktest colony.
+    public static class Scenarios
+    {
+        private const int GatheringTimeout = 12000;
+
+        public static string SaveToLoad(string scenario)
+        {
+            return null;
+        }
+
+        public static IEnumerator<Wait> Get(string scenario)
+        {
+            switch (scenario)
+            {
+                case "gathering": return RunGathering("");
+                case "solo": return RunGathering("solo");
+                case "early": return EndedEarly();
+                case "multi": return Multi();
+                case "area": return AllowedArea();
+            }
+            return null;
+        }
+
+        // A quicktest colony has no gathering spot, so one is placed near the colonists.
+        private static Thing Setup(TechLevel tech)
+        {
+            Thing spot = Spot ?? PlaceSpot();
+            spot.TryGetComp<CompGatherSpot>().Active = true;
+            // Colonists awake, fed, rested, and free at any hour, so any of them can organize.
+            foreach (Pawn pawn in CurMap.mapPawns.FreeColonistsSpawned)
+            {
+                foreach (Need need in pawn.needs.AllNeeds)
+                    need.CurLevelPercentage = 1f;
+                if (pawn.timetable != null)
+                    for (int hour = 0; hour < GenDate.HoursPerDay; hour++)
+                        pawn.timetable.SetAssignment(hour, TimeAssignmentDefOf.Anything);
+                if (pawn.InBed())
+                    pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+            }
+            Faction.OfPlayer.def.techLevel = tech;
+            // VFE Tribals keeps the tribe's tech level in its game component, which is saved.
+            Traverse.Create(Component("GameComponent_Tribals")).Field("playerTechLevel").SetValue(tech);
+            // A quicktest colony has the Industrial research done; a tribe starts with none.
+            Find.ResearchManager.ResetAllProgress();
+            return spot;
+        }
+
+        // A party spot near the first colonist.
+        private static Thing PlaceSpot()
+        {
+            Map map = CurMap;
+            IntVec3 near = map.mapPawns.FreeColonistsSpawned.First().Position;
+            CellFinder.TryFindRandomCellNear(near, map, 10, c => c.Standable(map) && c.GetFirstBuilding(map) == null && c.GetFirstItem(map) == null && !c.Roofed(map), out IntVec3 at);
+            Thing spot = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.PartySpot), at, map);
+            spot.SetFaction(Faction.OfPlayer);
+            return spot;
+        }
+
+        private static int Gatherings => CurMap.lordManager.lords.Count(l => l.LordJob.GetType().Name == "LordJob_TribalGathering");
+
+        // Presses the tribal gathering command and follows the gathering to its outcome.
+        private static IEnumerator<Wait> RunGathering(string mode)
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            Map map = CurMap;
+            if (mode == "solo")
+                foreach (Pawn extra in map.mapPawns.FreeColonistsSpawned.Skip(1).ToList())
+                    extra.Destroy();
+
+            ResearchProjectDef selected = null;
+            int pool = 0;
+            if (mode == "")
+            {
+                selected = DefDatabase<ResearchProjectDef>.AllDefsListForReading.FirstOrDefault(d => d.CanStartNow && d.techLevel == TechLevel.Animal);
+                Find.ResearchManager.SetCurrentProject(selected);
+                pool = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Count(d => d.CanStartNow && d.techLevel == TechLevel.Animal);
+                Info($"selected project {selected?.defName}, {pool} startable Animal projects");
+            }
+            float selectedBefore = selected == null ? 0f : Find.ResearchManager.GetProgress(selected);
+
+            Command_Action command = Command(spot, GatheringLabel);
+            Check("tribal gathering command is enabled", command != null && !command.Disabled, Describe(command));
+            if (command == null || command.Disabled) yield break;
+            int errors = LogSeen.Count;
+            float research = TotalResearch;
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            command.action();
+            Check("pressing it starts a gathering", Gathering != null);
+            Command_Action again = Command(spot, GatheringLabel);
+            Check("the command is disabled once started", again != null && again.Disabled, Describe(again));
+            yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
+
+            List<Letter> outcome = LettersSince(letters).Where(l => OutcomeLetterLabels.Contains(l.Label.ToString())).ToList();
+            Check("an outcome letter", outcome.Count == 1, string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+            foreach (Letter l in outcome)
+                Info("letter: " + l.Label + ": " + (l is ChoiceLetter c ? c.Text.ToString() : ""));
+            float gained = TotalResearch - research;
+            Check("research gained", gained > 0, $"{gained}");
+            if (selected != null)
+            {
+                float toSelected = Find.ResearchManager.GetProgress(selected) - selectedBefore;
+                Info($"research {gained:F0}, to the selected project {toSelected:F0}");
+                if (pool == 1)
+                    Check("the only startable project gets every point", Mathf.Approximately(toSelected, gained) || selected.IsFinished, $"{toSelected} of {gained}");
+                else
+                    Check("about half to the selected project", selected.IsFinished || (toSelected >= gained / 2 - 1 && toSelected < gained), $"{toSelected} of {gained}");
+            }
+            List<Thought_Memory> memories = map.mapPawns.FreeColonistsSpawned.SelectMany(p => p.needs.mood.thoughts.memories.Memories)
+                .Where(m => m.def.defName.StartsWith("VFET_") && m.def.defName != "VFET_PreceptBase").ToList();
+            Info("memories: " + string.Join(", ", memories.Select(m => $"{m.def.defName} {m.MoodOffset():F1} ({m.GetType().Name})")));
+            Check("attendees got a gathering memory", memories.Count > 0);
+            Check("memories are plain Thought_Memory", memories.All(m => m.GetType() == typeof(Thought_Memory)));
+            Command_Action after = Command(spot, GatheringLabel);
+            Check("cooldown after the gathering", after != null && after.Disabled, Describe(after));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors during the gathering", e.Count == 0, Tests.Describe(e));
+        }
+
+        // Ending early, as VFE Tribals' rituals do: during the opening it is called off with no
+        // outcome; after it, the outcome comes, scaled by the share that ran.
+        private static IEnumerator<Wait> EndedEarly()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            int errors = LogSeen.Count;
+            Command_Action command = Command(spot, GatheringLabel);
+            Check("tribal gathering command is enabled", command != null && !command.Disabled, Describe(command));
+            if (command == null || command.Disabled) yield break;
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            command.action();
+            Lord lord = Gathering;
+            yield return Wait.Ticks(300);
+            Pawn organizer = ((LordJob_Joinable_Gathering)lord.LordJob).Organizer;
+            organizer.Kill(null);
+            yield return new Wait("the gathering to be called off", () => Gathering == null, 300);
+            List<Letter> got = LettersSince(letters);
+            Check("during the opening: no outcome", !got.Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())), string.Join(", ", got.Select(l => l.Label.ToString())));
+
+            Mine.Field("lastGatheringTick").SetValue(-GenDate.TicksPerDay * 2);
+            command = Command(spot, GatheringLabel);
+            Check("the command is enabled again", command != null && !command.Disabled, Describe(command));
+            if (command == null || command.Disabled) yield break;
+            letters = Find.LetterStack.LettersListForReading.Count;
+            command.action();
+            lord = Gathering;
+            yield return new Wait("the opening to end", () => lord.CurLordToil is LordToil_Party, 3000);
+            yield return Wait.Ticks(2500);
+            organizer = ((LordJob_Joinable_Gathering)lord.LordJob).Organizer;
+            organizer.Kill(null);
+            yield return new Wait("the gathering to end", () => Gathering == null, 300);
+            got = LettersSince(letters);
+            Letter outcome = got.FirstOrDefault(l => OutcomeLetterLabels.Contains(l.Label.ToString()));
+            string text = outcome is ChoiceLetter c ? c.Text.ToString() : "";
+            Info("letter: " + text);
+            Check("after the opening: an outcome", outcome != null, string.Join(", ", got.Select(l => l.Label.ToString())));
+            Check("scaled for ending early", text.Contains("for ending early"), text);
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        // Two spots selected: one click runs both spots' commands, the others in the group first
+        // (GizmoGridDrawer), and only one gathering starts.
+        private static IEnumerator<Wait> Multi()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            Thing second = PlaceSpot();
+            second.TryGetComp<CompGatherSpot>().Active = true;
+            Map map = CurMap;
+            int errors = LogSeen.Count;
+            Command_Action first = Command(spot, GatheringLabel);
+            Command_Action other = Command(second, GatheringLabel);
+            Check("both spots' commands are enabled", first != null && !first.Disabled && other != null && !other.Disabled, $"{Describe(first)}; {Describe(other)}");
+            if (first == null || first.Disabled || other == null || other.Disabled) yield break;
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            other.action();
+            first.action();
+            Check("one gathering for two spots", Gatherings == 1, $"{Gatherings}");
+            yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
+            int outcomes = LettersSince(letters).Count(l => OutcomeLetterLabels.Contains(l.Label.ToString()));
+            Check("one outcome letter", outcomes == 1, $"{outcomes}");
+
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        // The organizer must be allowed in the spot's cell: otherwise they leave the gathering on
+        // their first think, which calls it off.
+        private static IEnumerator<Wait> AllowedArea()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            Map map = CurMap;
+            int errors = LogSeen.Count;
+            bool made = map.areaManager.TryMakeNewAllowed(out Area_Allowed area);
+            bool found = CellFinder.TryFindRandomCell(map, c => c.Standable(map) && c.DistanceTo(spot.Position) > 20, out IntVec3 far);
+            Check("an allowed area away from the spot", made && found);
+            if (!made || !found) yield break;
+            foreach (IntVec3 c in GenRadial.RadialCellsAround(far, 3f, useCenter: true))
+                if (c.InBounds(map))
+                    area[c] = true;
+            List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned.ToList();
+            foreach (Pawn p in colonists)
+                p.playerSettings.AreaRestrictionInPawnCurrentMap = area;
+            Command_Action command = Command(spot, GatheringLabel);
+            Check("disabled when the spot is outside every colonist's area", command != null && command.Disabled && command.disabledReason == "TG_NoOrganizerReason".Translate().ToString(), Describe(command));
+
+            Pawn free = colonists[0];
+            free.playerSettings.AreaRestrictionInPawnCurrentMap = null;
+            command = Command(spot, GatheringLabel);
+            Check("enabled with one colonist allowed there", command != null && !command.Disabled, Describe(command));
+            if (command == null || command.Disabled) yield break;
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            command.action();
+            Lord lord = Gathering;
+            Pawn organizer = lord == null ? null : Traverse.Create(lord.LordJob).Property("Organizer").GetValue<Pawn>();
+            Check("that colonist organizes it", organizer == free, organizer?.LabelShort ?? "no gathering");
+            yield return Wait.Ticks(1000);
+            Check("still under way after 1,000 ticks", Gathering == lord && lord != null);
+            yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
+            Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+    }
+}

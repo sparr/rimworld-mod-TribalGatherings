@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Stage 4 test mod. net48 builds 1.6/Assemblies, net10.0 builds 1.7/Assemblies.
+       It reaches TribalGatherings and VFE Tribals by reflection, so it can load without them. -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>TribalGatherings.GameTests</AssemblyName>
+    <RootNamespace>TribalGatherings.GameTests</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <HarmonyMod Condition="'$(HarmonyMod)' == '' And '$(RIMWORLD_WORKSHOP)' != ''">$(RIMWORLD_WORKSHOP)/2009463077</HarmonyMod>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <RimWorldVersion>1.6</RimWorldVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <RimWorldVersion>1.7</RimWorldVersion>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OutputPath>..\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\$(TargetFramework)\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5021-unstable" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(HarmonyMod)/$(RimWorldVersion)/Assemblies/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="CheckMods" BeforeTargets="ResolveAssemblyReferences" Condition="'$(HarmonyMod)' == ''">
+    <Error Text="Set RIMWORLD_WORKSHOP to Steam's steamapps/workshop/content/294100 (or HarmonyMod to the Harmony mod's folder)." />
+  </Target>
+</Project>

@@ -16,14 +16,15 @@ Any new use of base-game code must be code the base game itself runs without an 
 - `Common/Patches/Thoughts.xml`: VFE's four gathering memories become `Thought_Memory` without Ideology.
 - `Languages/English/Keyed/`: all text.
 - `Tests/odds.py`: prints VFE Tribals' outcome odds beside this mod's for a range of tribes.
-- `Tests/rimworld-env.sh`: launch helper for `play.sh`.
-- `Tests/build.sh`: builds the mod and stages it in `Tests/out/build/` for `play.sh`.
+- `Tests/TribalGatherings.GameTests/`: the in-game test mod (`Runner.cs`, the harness; `Scenarios.cs`, the scenarios), run by `test.sh`.
+- `Tests/rimworld-env.sh`: shared launch helper for `play.sh` and `test.sh`.
+- `Tests/build.sh`: builds the mod and stages it in `Tests/out/build/` for `play.sh` and `test.sh`.
 
 ## Building
 
     RIMWORLD_WORKSHOP=<steamapps/workshop/content/294100> dotnet build -c Release Source/TribalGatherings/TribalGatherings.csproj
 
-The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGatherings/bin/<version>/`, and references Harmony and VFE Tribals' DLL from their Workshop folders. `play.sh` builds it with `Tests/build.sh`, which stages it with the mod's files as a mod folder in `Tests/out/build/`.
+The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGatherings/bin/<version>/`, and references Harmony and VFE Tribals' DLL from their Workshop folders. `play.sh` and `test.sh` build it with `Tests/build.sh`, which stages it with the mod's files as a mod folder in `Tests/out/build/`.
 
 `1.6/Assemblies/` and `1.7/Assemblies/` are committed, and only change in a release's commit, with the version in `About/About.xml` and the project: `dotnet build -c Release -p:ReleaseBuild=true ...` writes them.
 
@@ -31,3 +32,6 @@ The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGath
 
 `./play.sh` builds and starts 1.7 with Harmony, Vanilla Expanded Framework, VFE Tribals (from the Workshop), and this mod, isolated from the real profile and Steam. Paths come from `local.env` (see `local.env.example`).
 
+## Testing
+
+`./test.sh [1.7] [1.6] [-- test...]` builds the mod and its test mod, `Tests/TribalGatherings.GameTests/`, then runs the tests in game, isolated as `play.sh` is, with Harmony, Vanilla Expanded Framework, and VFE Tribals from the Workshop. The script's header lists the tests: the gathering (plain, one colonist, ending early, two spots pressed in one click, and the spot outside colonists' allowed areas). The test mod reaches this mod and VFE Tribals by reflection, so it loads without them. A launch runs several scenarios, each from the main menu in a new quicktest colony, and returns to the main menu between them. Each scenario writes a report of PASS, FAIL, and INFO lines to `Tests/out/<game version>/report-<scenario>.txt`, beside each launch's `Player-<launch>.log`.

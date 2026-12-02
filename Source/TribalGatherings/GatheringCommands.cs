@@ -129,6 +129,11 @@ namespace TribalGatherings
             Pawn organizer = Organizers(spot).RandomElement();
             var job = new LordJob_TribalGathering(spot, organizer, era);
             LordMaker.MakeNewLord(Faction.OfPlayer, job, map, new[] { organizer });
+            // A prioritized work order would take the organizer away once the party toil's
+            // medium-priority duty begins, calling the gathering off. Rituals clear it the same way
+            // (LordToil_Ritual.UpdateAllDuties).
+            organizer.mindState.priorityWork.ClearPrioritizedWorkAndJobQueue();
+            organizer.jobs?.CheckForJobOverride();
             if (era == null)
                 GameComponent_TribalGatherings.Get().lastGatheringTick = Find.TickManager.TicksGame;
             Messages.Message("TG_Started".Translate(Label(era).UncapitalizeFirst().Named("GATHERING"), organizer.Named("ORGANIZER")), spot, MessageTypeDefOf.PositiveEvent);

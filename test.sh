@@ -9,6 +9,7 @@
 #   gathering      the Tribal gathering command, the gathering, its outcome, research, memories,
 #                  and the cooldown
 #   solo           the same with one colonist
+#   prioritized    one colonist with a prioritized cooking order, which the gathering clears
 #   advance        Advance to neolithic: disabled until the research is done, VFE Tribals'
 #                  description, then the tech level, cornerstone point, and letter; a second
 #                  press starts nothing
@@ -39,7 +40,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo advance early multi area)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -61,7 +62,7 @@ steps() {
 }
 # The launches, in order: a name, the mods after BASE (mod), and the scenarios each can run.
 LAUNCHES=(
-	"with:mod:gathering solo advance early multi area"
+	"with:mod:gathering solo prioritized advance early multi area"
 )
 
 for t in "${TESTS[@]}"; do

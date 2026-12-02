@@ -27,6 +27,7 @@ namespace TribalGatherings.GameTests
             {
                 case "gathering": return RunGathering("");
                 case "solo": return RunGathering("solo");
+                case "prioritized": return RunGathering("prioritized");
                 case "advance": return Advance();
                 case "early": return EndedEarly();
                 case "multi": return Multi();
@@ -84,6 +85,32 @@ namespace TribalGatherings.GameTests
             if (mode == "solo")
                 foreach (Pawn extra in map.mapPawns.FreeColonistsSpawned.Skip(1).ToList())
                     extra.Destroy();
+            Pawn cooker = null;
+            if (mode == "prioritized")
+            {
+                // One colonist who can cook, with a prioritized order to cook at a fueled campfire
+                // near the spot that has a bill and raw food beside it, as "Prioritize" gives.
+                WorkGiverDef cook = DefDatabase<WorkGiverDef>.GetNamed("DoBillsCookCampfire");
+                ThingDef food = DefDatabase<ThingDef>.GetNamed("RawPotatoes");
+                cooker = map.mapPawns.FreeColonistsSpawned.FirstOrDefault(p => !p.WorkTypeIsDisabled(cook.workType));
+                foreach (Pawn extra in map.mapPawns.FreeColonistsSpawned.Where(p => p != cooker).ToList())
+                    extra.Destroy();
+                RecipeDef recipe = ThingDefOf.Campfire.AllRecipes.FirstOrDefault(r => r.AvailableNow && r.ingredients.Count > 0 && r.ingredients.All(i => i.filter.Allows(food)));
+                IntVec3 at = IntVec3.Invalid;
+                bool found = cooker != null && recipe != null && CellFinder.TryFindRandomCellNear(spot.Position, map, 8, c => c.Standable(map) && c.GetFirstBuilding(map) == null && c.DistanceTo(spot.Position) >= 5 && (c + IntVec3.East).Standable(map) && (c + IntVec3.East).GetFirstItem(map) == null, out at);
+                Check("prioritized: cook, recipe, and campfire cell", found, $"cook {cooker != null}, recipe {recipe?.defName}");
+                if (!found) yield break;
+                var fire = (Building_WorkTable)GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Campfire), at, map);
+                fire.SetFaction(Faction.OfPlayer);
+                fire.TryGetComp<CompRefuelable>()?.Refuel(1000f);
+                fire.BillStack.AddBill(recipe.MakeNewBill());
+                Thing potatoes = ThingMaker.MakeThing(food);
+                potatoes.stackCount = food.stackLimit;
+                GenSpawn.Spawn(potatoes, at + IntVec3.East, map);
+                cooker.workSettings?.SetPriority(cook.workType, 1);
+                cooker.mindState.priorityWork.Set(at, cook);
+                Check("prioritized: the order is set", cooker.mindState.priorityWork.IsPrioritized);
+            }
 
             ResearchProjectDef selected = null;
             int pool = 0;
@@ -106,6 +133,8 @@ namespace TribalGatherings.GameTests
             Check("pressing it starts a gathering", Gathering != null);
             Command_Action again = Command(spot, GatheringLabel);
             Check("the command is disabled once started", again != null && again.Disabled, Describe(again));
+            if (cooker != null)
+                Check("prioritized: the organizer's order is cleared", !cooker.mindState.priorityWork.IsPrioritized);
             yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
 
             List<Letter> outcome = LettersSince(letters).Where(l => OutcomeLetterLabels.Contains(l.Label.ToString())).ToList();

@@ -11,13 +11,16 @@ using static TribalGatherings.GameTests.Tests;
 
 namespace TribalGatherings.GameTests
 {
-    // Each scenario runs in a new quicktest colony.
+    // Each scenario runs in a new quicktest colony or, for load-*, in a save an earlier scenario
+    // made in the same data folder, perhaps in an earlier launch with other mods.
     public static class Scenarios
     {
         private const int GatheringTimeout = 12000;
+        private const string OldSave = "tg-without";
 
         public static string SaveToLoad(string scenario)
         {
+            if (scenario == "load-into") return OldSave;
             return null;
         }
 
@@ -32,6 +35,9 @@ namespace TribalGatherings.GameTests
                 case "early": return EndedEarly();
                 case "multi": return Multi();
                 case "area": return AllowedArea();
+                case "reload": return Reload();
+                case "save-without": return SaveWithout();
+                case "load-into": return LoadInto();
             }
             return null;
         }
@@ -82,6 +88,7 @@ namespace TribalGatherings.GameTests
             yield return Wait.Ticks(200);
             Thing spot = Setup(TechLevel.Neolithic);
             Map map = CurMap;
+            Check("no VFE ritual precepts in a new game", VfeRituals == 0, $"{VfeRituals}");
             if (mode == "solo")
                 foreach (Pawn extra in map.mapPawns.FreeColonistsSpawned.Skip(1).ToList())
                     extra.Destroy();
@@ -157,6 +164,7 @@ namespace TribalGatherings.GameTests
             Info("memories: " + string.Join(", ", memories.Select(m => $"{m.def.defName} {m.MoodOffset():F1} ({m.GetType().Name})")));
             Check("attendees got a gathering memory", memories.Count > 0);
             Check("memories are plain Thought_Memory", memories.All(m => m.GetType() == typeof(Thought_Memory)));
+            Check("no VFE ritual precepts", VfeRituals == 0, $"{VfeRituals}");
             Command_Action after = Command(spot, GatheringLabel);
             Check("cooldown after the gathering", after != null && after.Disabled, Describe(after));
             List<LogMessage> e = Errors(errors);
@@ -332,6 +340,68 @@ namespace TribalGatherings.GameTests
             Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        private const string ReloadSave = "tg-reload";
+
+        // VFE's ritual precepts on the player's ideoligion, as in an old save: removed on the first
+        // load, and not added back on the next.
+        private static IEnumerator<Wait> Reload()
+        {
+            yield return Wait.Ticks(200);
+            PlantVfeRituals();
+            Info($"planted {VfeRituals} VFE ritual precepts");
+            for (int i = 1; i <= 2; i++)
+            {
+                int seen = LogSeen.Count;
+                GameDataSaveLoader.SaveGame(ReloadSave);
+                Runner.Loaded = false;
+                GameDataSaveLoader.LoadGame(ReloadSave);
+                yield return new Wait("the game to load", () => Runner.Loaded, 600);
+                yield return Wait.Ticks(10);
+                Check($"load {i}: no VFE ritual precepts", VfeRituals == 0, $"{VfeRituals}");
+                int missing = Messages(seen, LogMessageType.Warning, "hidden ritual precept was missing").Count;
+                Check($"load {i}: no 'hidden ritual precept was missing' warnings", missing == 0, $"{missing}");
+                int removed = Messages(seen, LogMessageType.Message, "[TribalGatherings] Removed").Count;
+                Check($"load {i}: removal messages", removed == (i == 1 ? 1 : 0), $"{removed}");
+                List<LogMessage> e = Errors(seen);
+                Check($"load {i}: no errors", e.Count == 0, Tests.Describe(e));
+            }
+        }
+
+        // An existing VFE Tribals game, without this mod: Neolithic, with VFE's ritual precepts.
+        private static IEnumerator<Wait> SaveWithout()
+        {
+            yield return Wait.Ticks(200);
+            Check("TribalGatherings is not loaded", !TribalGatheringsLoaded);
+            Setup(TechLevel.Neolithic);
+            PlantVfeRituals();
+            Info($"VFE ritual precepts {VfeRituals}");
+            GameDataSaveLoader.SaveGame(OldSave);
+            yield return Wait.Ticks(10);
+        }
+
+        // That game, loaded with this mod added.
+        private static IEnumerator<Wait> LoadInto()
+        {
+            yield return Wait.Ticks(60);
+            Check("TribalGatherings is loaded", TribalGatheringsLoaded);
+            List<LogMessage> load = Errors(ScenarioStart);
+            Check("no errors loading the save", load.Count == 0, Tests.Describe(load));
+            Check("VFE ritual precepts removed", VfeRituals == 0, $"{VfeRituals}");
+            Check("one removal message", Messages(ScenarioStart, LogMessageType.Message, "[TribalGatherings] Removed").Count == 1);
+            Info($"tech level after loading {Faction.OfPlayer.def.techLevel}");
+            Thing spot = Spot;
+            Command_Action command = Command(spot, GatheringLabel);
+            Check("tribal gathering command is enabled", command != null && !command.Disabled, Describe(command));
+            if (command == null || command.Disabled) yield break;
+            int errors = LogSeen.Count;
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            command.action();
+            yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
+            Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors during the gathering", e.Count == 0, Tests.Describe(e));
         }
     }
 }

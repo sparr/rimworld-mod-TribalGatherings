@@ -257,7 +257,16 @@ namespace TribalGatherings.GameTests
 
         public static Lord Gathering => CurMap.lordManager.lords.FirstOrDefault(l => l.LordJob.GetType().Name == "LordJob_TribalGathering");
 
+        public static int VfeRituals => Find.IdeoManager.IdeosListForReading.Sum(i => i.PreceptsListForReading.Count(p => p is Precept_Ritual && p.def.defName.StartsWith("VFET_")));
+
         public static float TotalResearch => DefDatabase<ResearchProjectDef>.AllDefsListForReading.Sum(d => Find.ResearchManager.GetProgress(d));
+
+        public static void PlantVfeRituals()
+        {
+            foreach (PreceptDef d in DefDatabase<PreceptDef>.AllDefsListForReading.Where(d => d.preceptClass == typeof(Precept_Ritual) && d.defName.StartsWith("VFET_")))
+                if (!Faction.OfPlayer.ideos.PrimaryIdeo.PreceptsListForReading.Any(p => p.def == d))
+                    Faction.OfPlayer.ideos.PrimaryIdeo.AddPrecept(PreceptMaker.MakePrecept(d), init: true, null, d.ritualPatternBase);
+        }
 
         public static string[] OutcomeLetterLabels => new[] { "Ineffective", "Uninspiring", "Encouraging", "Inspiring" }
             .Select(o => "TG_OutcomeLetterLabel".Translate(("TG_Outcome_" + o).Translate()).CapitalizeFirst().ToString()).ToArray();

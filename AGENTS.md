@@ -10,10 +10,11 @@ Any new use of base-game code must be code the base game itself runs without an 
 - `Source/TribalGatherings/GameComponent_TribalGatherings.cs`: the daily limit.
 - `Source/TribalGatherings/GatheringCommands.cs`: the commands, their disabled reasons, and starting a gathering. Also a `GatheringWorker` for the `TG_TribalGathering` def.
 - `Source/TribalGatherings/LordJob_TribalGathering.cs`: the lord job (opening toil, then Core's `LordToil_Party`), sounds, attendance, and the opening toil.
-- `Source/TribalGatherings/Compatibility.cs`: recognizing VFE's ritual precepts.
+- `Source/TribalGatherings/Compatibility.cs`: removing VFE's ritual precepts.
 - `Source/TribalGatherings/GatheringOutcome.cs`: the quality level, the roll (`QualityUtility.GenerateQualityCreatedByPawn`), memories, research, visitors, era advancement, and letters.
 - `Common/Defs/Gatherings.xml`: the `GatheringDef` and the organizer's opening duty.
 - `Common/Patches/Thoughts.xml`: VFE's four gathering memories become `Thought_Memory` without Ideology.
+- `Common/Patches/Precepts.xml`: VFE's ritual precepts stop being `classic` without Ideology, so new ideoligions don't get them.
 - `Languages/English/Keyed/`: all text.
 - `Tests/odds.py`: prints VFE Tribals' outcome odds beside this mod's for a range of tribes.
 - `Tests/TribalGatherings.GameTests/`: the in-game test mod (`Runner.cs`, the harness; `Scenarios.cs`, the scenarios), run by `test.sh`.
@@ -34,4 +35,4 @@ The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGath
 
 ## Testing
 
-`./test.sh [1.7] [1.6] [-- test...]` builds the mod and its test mod, `Tests/TribalGatherings.GameTests/`, then runs the tests in game, isolated as `play.sh` is, with Harmony, Vanilla Expanded Framework, and VFE Tribals from the Workshop. The script's header lists the tests: the gathering (plain, one colonist, a colonist with a prioritized order, ending early, two spots pressed in one click, and the spot outside colonists' allowed areas), the era advancement, and the wild man and farm animals outcomes. The test mod reaches this mod and VFE Tribals by reflection, so it loads without them. A launch runs several scenarios, each from the main menu in a new quicktest colony, and returns to the main menu between them. Each scenario writes a report of PASS, FAIL, and INFO lines to `Tests/out/<game version>/report-<scenario>.txt`, beside each launch's `Player-<launch>.log`.
+`./test.sh [1.7] [1.6] [-- test...]` builds the mod and its test mod, `Tests/TribalGatherings.GameTests/`, then runs the tests in game, isolated as `play.sh` is, with Harmony, Vanilla Expanded Framework, and VFE Tribals from the Workshop. The script's header lists the tests: the gathering (plain, one colonist, a colonist with a prioritized order, ending early, two spots pressed in one click, and the spot outside colonists' allowed areas), the era advancement, the wild man and farm animals outcomes, removing VFE's ritual precepts on load, and adding the mod to a VFE Tribals save. The test mod reaches this mod and VFE Tribals by reflection, so it loads without them. A launch runs several scenarios, each from the main menu in a new quicktest colony or a save, and returns to the main menu between them; each mod set (without this mod, and with it) is a separate launch. Each scenario writes a report of PASS, FAIL, and INFO lines to `Tests/out/<game version>/report-<scenario>.txt`, beside each launch's `Player-<launch>.log`.

@@ -31,8 +31,9 @@ namespace TribalGatherings
         }
     }
 
-    // Without Ideology, VFE Tribals' ritual precepts are still on ideoligions. This keeps their
-    // gizmo check, and the ritual code behind it, from running.
+    // Without Ideology, VFE Tribals' ritual precepts are not created (Patches/Precepts.xml) and are
+    // removed from loaded games (VfeRituals.Remove). If one is still there, this keeps its gizmo
+    // check, and the ritual code behind it, from running.
     [HarmonyPatch(typeof(Precept_Ritual), nameof(Precept_Ritual.ShouldShowGizmo))]
     public static class Precept_Ritual_ShouldShowGizmo_Patch
     {

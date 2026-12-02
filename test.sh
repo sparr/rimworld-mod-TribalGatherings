@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Runs TribalGatherings' in-game tests (Tests/TribalGatherings.GameTests) for each target version,
 # and prints each test's results. Each launch runs several scenarios, returning to the main menu
-# between them; tests that need other mods would add launches.
+# between them; tests that need other mods, or a save from a launch with other mods, add launches.
 #
 # Usage: ./test.sh [1.7] [1.6] [-- test...]     (default: both versions, every test)
 #
-# Tests, each in a new quicktest colony:
+# Tests, each in a new quicktest colony unless it loads a save:
 #   gathering      the Tribal gathering command, the gathering, its outcome, research, memories,
 #                  and the cooldown
 #   solo           the same with one colonist
@@ -19,6 +19,8 @@
 #                  and farm animals outcomes (they join, with VFE Tribals' letters)
 #   area           no organizer when the spot is outside every colonist's allowed area; one
 #                  colonist allowed there organizes it, and it is not called off
+#   reload         VFE's ritual precepts, as in an old save, removed on load and not back after
+#   add            a VFE Tribals game saved without this mod, then loaded with it
 #
 # Environment (or local.env in this directory, gitignored; start from local.env.example):
 #   RIMWORLD_COPIES    runnable game copies, one dir per version (see Tests/rimworld-env.sh)
@@ -40,7 +42,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area reload add)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -57,12 +59,15 @@ MOD="sparr.tribalgatherings=$TG_BUILD"
 # The harness's scenarios for each test, in the launches below.
 steps() {
 	case $1 in
+	add) echo save-without load-into ;;
 	*) echo "$1" ;;
 	esac
 }
-# The launches, in order: a name, the mods after BASE (mod), and the scenarios each can run.
+# The launches, in order: a name, the mods after BASE (mod or none), and the scenarios
+# each can run. A save is made in an earlier launch than the one that loads it.
 LAUNCHES=(
-	"with:mod:gathering solo prioritized advance early multi area"
+	"without:none:save-without"
+	"with:mod:gathering solo prioritized advance early multi area reload load-into"
 )
 
 for t in "${TESTS[@]}"; do
@@ -79,7 +84,7 @@ fi
 
 trap rw_cleanup EXIT
 
-# launch <copy> <run dir> <name> <mods: mod> <scenario>...
+# launch <copy> <run dir> <name> <mods: mod|none> <scenario>...
 launch() {
 	local copy=$1 run=$2 name=$3 with=$4 status=0 try; shift 4
 	local list mods=("${BASE[@]}")

@@ -16,6 +16,18 @@ namespace TribalGatherings
 
         public int CooldownLeft => lastGatheringTick + Cooldown - Find.TickManager.TicksGame;
 
+        public override void LoadedGame()
+        {
+            if (TribalGatheringsMod.Active)
+                VfeRituals.Remove();
+        }
+
+        public override void StartedNewGame()
+        {
+            if (TribalGatheringsMod.Active)
+                VfeRituals.Remove();
+        }
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref lastGatheringTick, "lastGatheringTick", -Cooldown);

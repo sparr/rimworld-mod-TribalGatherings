@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+	<!-- Without Ideology, ideoligions do not get VFE Tribals' ritual precepts: this mod's
+	     gatherings replace them, and the ritual system they run on is expansion code.
+	     classic false: new ideoligions are not generated with them.
+	     visible true: Ideo.ExposeData does not re-add them on load as missing hidden rituals.
+	     GameComponent_TribalGatherings removes them from games saved with them. -->
+	<Operation Class="PatchOperationFindMod">
+		<mods>
+			<li>Ideology</li>
+		</mods>
+		<nomatch Class="PatchOperationSequence">
+			<operations>
+				<li Class="PatchOperationReplace">
+					<xpath>Defs/PreceptDef[@Name="VFET_PreceptBase"]/classic</xpath>
+					<value>
+						<classic>false</classic>
+					</value>
+				</li>
+				<li Class="PatchOperationReplace">
+					<xpath>Defs/PreceptDef[@Name="VFET_PreceptBase"]/visible</xpath>
+					<value>
+						<visible>true</visible>
+					</value>
+				</li>
+			</operations>
+		</nomatch>
+	</Operation>
+</Patch>

@@ -35,6 +35,8 @@ namespace TribalGatherings.GameTests
                 case "early": return EndedEarly();
                 case "multi": return Multi();
                 case "area": return AllowedArea();
+                case "rightclick": return RightClickDisabled();
+                case "schedule": return Schedule();
                 case "reload": return Reload();
                 case "save-without": return SaveWithout();
                 case "load-into": return LoadInto();
@@ -338,6 +340,127 @@ namespace TribalGatherings.GameTests
             Check("still under way after 1,000 ticks", Gathering == lord && lord != null);
             yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
             Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        private static bool IsScheduled(Thing spot) => Mine.Method("IsScheduled", spot).GetValue<bool>();
+
+        private static FloatMenuOption RightClick(Thing spot)
+        {
+            return Command(spot, GatheringLabel)?.RightClickFloatMenuOptions.FirstOrDefault();
+        }
+
+        private static Rect? drawnAt;
+        // The Advance command is the same class; only the Tribal gathering command has the menu.
+        private static void Drawn(Command __instance, Rect butRect)
+        {
+            if (__instance.defaultLabel == GatheringLabel)
+                drawnAt = butRect;
+        }
+
+        // A real right-click on the command while it is disabled (cooldown) opens the schedule
+        // menu. The click comes from xdotool on the game's display, so this needs a GUI pass and
+        // an X display (GAME_DISPLAY=gamescope for 1.7); without one it is skipped.
+        private static IEnumerator<Wait> RightClickDisabled()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            int errors = LogSeen.Count;
+            Command(spot, GatheringLabel).action();
+            Command_Action command = Command(spot, GatheringLabel);
+            Check("the command is disabled once started", command != null && command.Disabled, Describe(command));
+            new Harmony("sparr.tribalgatherings.gametests.rightclick").Patch(
+                AccessTools.Method(Type("TribalGatherings.Command_TribalGathering"), "GizmoOnGUIInt"),
+                postfix: new HarmonyMethod(typeof(Scenarios), nameof(Drawn)));
+            Find.Selector.ClearSelection();
+            Find.Selector.Select(spot);
+            drawnAt = null;
+            yield return Wait.Ticks(300);
+            string display = System.Environment.GetEnvironmentVariable("DISPLAY");
+            if (drawnAt == null || display.NullOrEmpty())
+            {
+                Info($"skipped: no GUI pass or no X display (drawn {drawnAt != null}, DISPLAY '{display}')");
+                yield break;
+            }
+            Rect r = drawnAt.Value;
+            int x = Mathf.RoundToInt(r.center.x * Prefs.UIScale), y = Mathf.RoundToInt(r.center.y * Prefs.UIScale);
+            Info($"command drawn at {r} with UI scale {Prefs.UIScale}; right-clicking at {x},{y} on {display}");
+            System.Diagnostics.Process.Start("xdotool", $"mousemove --sync {x} {y} sleep 0.2 click 3");
+            List<string> labels = Enumerable.Range(0, GenDate.HoursPerDay).Select(h => "TG_ScheduleStart".Translate(h).ToString()).ToList();
+            FloatMenuOption option = null;
+            yield return new Wait("the schedule menu to open", () =>
+            {
+                FloatMenu menu = Find.WindowStack.FloatMenu;
+                option = menu == null ? null : Traverse.Create(menu).Field("options").GetValue<List<FloatMenuOption>>()?.FirstOrDefault(o => labels.Contains(o.Label));
+                return option != null;
+            }, 20000);
+            Check("the command was still disabled", Command(spot, GatheringLabel)?.Disabled == true);
+            option.action();
+            Find.WindowStack.TryRemove(Find.WindowStack.FloatMenu);
+            Check("scheduled from the menu", IsScheduled(spot));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        // This mod's own daily schedule, through the command's right-click menu.
+        private static IEnumerator<Wait> Schedule()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            int errors = LogSeen.Count;
+            FloatMenuOption start = RightClick(spot);
+            string want = "TG_ScheduleStart".Translate(GenLocalDate.HourOfDay(CurMap)).ToString();
+            Check("right-click offers the daily schedule", start?.Label == want, start?.Label ?? "no option");
+            if (start == null) yield break;
+            start.action();
+            Check("scheduled", IsScheduled(spot));
+            Command_Action command = Command(spot, GatheringLabel);
+            Check("the command shows the schedule", command.Desc.Contains("TG_ScheduleDescOn".Translate(GenLocalDate.HourOfDay(CurMap)).ToString()), command.Desc);
+            // Bring the next start forward instead of waiting a day.
+            Mine.Field("nextTick").SetValue(Find.TickManager.TicksGame + 120);
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            yield return new Wait("the scheduled gathering to start", () => Gathering != null, 600);
+            Check("the scheduled gathering started by itself", true);
+            yield return new Wait("the scheduled gathering to end", () => Gathering == null, GatheringTimeout);
+            Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
+            Check("still scheduled for tomorrow", IsScheduled(spot) && Mine.Field("nextTick").GetValue<int>() > Find.TickManager.TicksGame);
+
+            // Blocked by the cooldown at the scheduled time: tried for an hour, then skipped.
+            int blocked = Find.TickManager.TicksGame + 60;
+            Mine.Field("nextTick").SetValue(blocked);
+            int skippedBefore = Find.TickManager.TicksGame;
+            // Loading a game saved during the hour of retries resumes them.
+            yield return Wait.Ticks(600);
+            Component("GameComponent_TribalGatherings").LoadedGame();
+            Check("a load during the retries keeps them", Mine.Field("nextTick").GetValue<int>() == blocked, $"{blocked} -> {Mine.Field("nextTick").GetValue<int>()}");
+            yield return new Wait("the blocked day to be skipped", () => Mine.Field("nextTick").GetValue<int>() > skippedBefore + GenDate.TicksPerDay / 2, GenDate.TicksPerHour + 600);
+            Check("a blocked day is skipped, not started", Gathering == null);
+            // A saved time past its retries, as from a game saved while the mod was inactive.
+            Mine.Field("nextTick").SetValue(Find.TickManager.TicksGame - GenDate.TicksPerDay * 3);
+            Component("GameComponent_TribalGatherings").LoadedGame();
+            int next = Mine.Field("nextTick").GetValue<int>() - Find.TickManager.TicksGame;
+            Check("a load with a lapsed time recomputes it", next > 0 && next <= GenDate.TicksPerDay, $"in {next} ticks");
+
+            FloatMenuOption stop = RightClick(spot);
+            Check("right-click offers stopping it", stop?.Label == "TG_ScheduleStop".Translate().ToString(), stop?.Label ?? "no option");
+            stop?.action();
+            Check("unscheduled", !IsScheduled(spot));
+
+            // Ends when the tribe moves past Neolithic.
+            RightClick(spot).action();
+            Faction.OfPlayer.def.techLevel = TechLevel.Medieval;
+            Mine.Field("nextTick").SetValue(Find.TickManager.TicksGame + 60);
+            yield return new Wait("the schedule to end past Neolithic", () => !IsScheduled(spot), 300);
+            Check("the schedule ends past Neolithic", true);
+
+            // Ends when the spot is gone.
+            Faction.OfPlayer.def.techLevel = TechLevel.Neolithic;
+            RightClick(spot).action();
+            Mine.Field("nextTick").SetValue(Find.TickManager.TicksGame + 60);
+            spot.Destroy();
+            yield return new Wait("the schedule to end without its spot", () => Mine.Field("scheduledSpot").GetValue<Thing>() == null, 300);
+            Check("the schedule ends when the spot is gone", true);
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
         }

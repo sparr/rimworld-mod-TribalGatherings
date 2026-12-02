@@ -40,7 +40,7 @@ namespace TribalGatherings
 
         private static Command_Action Command(Thing spot, EraAdvancementDef era)
         {
-            var command = new Command_Action
+            var command = new Command_TribalGathering(spot)
             {
                 defaultLabel = Label(era),
                 defaultDesc = era == null
@@ -49,6 +49,14 @@ namespace TribalGatherings
                 icon = ContentFinder<Texture2D>.Get(IconFolder + (era == null ? "Ritual_TribalGathering" : "Ritual_" + era.defName.Replace("VFET_", "")), reportFailure: false) ?? BaseContent.BadTex,
                 action = () => Start(spot, era),
             };
+            if (era == null)
+            {
+                GameComponent_TribalGatherings schedule = GameComponent_TribalGatherings.Get();
+                command.scheduled = schedule.IsScheduled(spot);
+                command.defaultDesc += "\n\n" + (command.scheduled == true
+                    ? "TG_ScheduleDescOn".Translate(schedule.ScheduledHour)
+                    : "TG_ScheduleDescOff".Translate());
+            }
             string reason = CannotStartReason(spot, era);
             if (reason != null)
                 command.Disable(reason);
@@ -138,6 +146,63 @@ namespace TribalGatherings
                 GameComponent_TribalGatherings.Get().lastGatheringTick = Find.TickManager.TicksGame;
             Messages.Message("TG_Started".Translate(Label(era).UncapitalizeFirst().Named("GATHERING"), organizer.Named("ORGANIZER")), spot, MessageTypeDefOf.PositiveEvent);
             return true;
+        }
+    }
+
+    // The tribal gathering command's right-click menu holds it every day at the current hour, as
+    // VFE Tribals Auto Gathering does for the ritual, and a scheduled spot's command has a marker.
+    // The advancement command has neither.
+    [StaticConstructorOnStartup]
+    public class Command_TribalGathering : Command_Action
+    {
+        private static readonly Texture2D ScheduledTex = ContentFinder<Texture2D>.Get("UI/Icons/DrugPolicy/Schedule", reportFailure: false);
+
+        private readonly Thing spot;
+        public bool? scheduled;
+
+        public Command_TribalGathering(Thing spot)
+        {
+            this.spot = spot;
+        }
+
+        public override IEnumerable<FloatMenuOption> RightClickFloatMenuOptions
+        {
+            get
+            {
+                if (scheduled == null)
+                    yield break;
+                GameComponent_TribalGatherings schedule = GameComponent_TribalGatherings.Get();
+                if (scheduled == true)
+                    yield return new FloatMenuOption("TG_ScheduleStop".Translate(), () => schedule.Unschedule());
+                else
+                    yield return new FloatMenuOption("TG_ScheduleStart".Translate(GenLocalDate.HourOfDay(spot.Map)), () => schedule.Schedule(spot));
+            }
+        }
+
+        // Core ignores every click on a disabled command (Command.GizmoOnGUIInt), which would hide
+        // this menu during the cooldown, and a schedule restarts the cooldown every day. A
+        // right-click is handled as if the command were enabled.
+        protected override GizmoResult GizmoOnGUIInt(Rect butRect, GizmoRenderParms parms)
+        {
+            Event e = Event.current;
+            if (!disabled || scheduled == null || !e.isMouse || e.button != 1)
+                return base.GizmoOnGUIInt(butRect, parms);
+            disabled = false;
+            try
+            {
+                return base.GizmoOnGUIInt(butRect, parms);
+            }
+            finally
+            {
+                disabled = true;
+            }
+        }
+
+        public override void DrawIcon(Rect rect, Material buttonMat, GizmoRenderParms parms)
+        {
+            base.DrawIcon(rect, buttonMat, parms);
+            if (scheduled == true && ScheduledTex != null)
+                GUI.DrawTexture(new Rect(rect.xMax - 24f, rect.yMin + 4f, 20f, 20f), ScheduledTex);
         }
     }
 

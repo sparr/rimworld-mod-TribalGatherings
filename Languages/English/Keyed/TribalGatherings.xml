@@ -26,4 +26,13 @@
 	<TG_QualityFire>+1 at a {0}</TG_QualityFire>
 	<TG_QualityInspired>+2 levels from the organizer's inspiration</TG_QualityInspired>
 	<TG_QualityProgress>x{1} for ending early, {0} of the way through</TG_QualityProgress>
+	<TG_ScheduleDescOff>Right-click to hold it here every day at this hour.</TG_ScheduleDescOff>
+	<TG_ScheduleDescOn>Held here every day at {0}h. Right-click to stop.</TG_ScheduleDescOn>
+	<TG_ScheduleStart>Hold here every day at {0}h</TG_ScheduleStart>
+	<TG_ScheduleStop>Stop the daily gathering</TG_ScheduleStop>
+	<TG_ScheduleOn>A tribal gathering will start here every day at {0}h.</TG_ScheduleOn>
+	<TG_ScheduleOff>The daily tribal gathering has been stopped.</TG_ScheduleOff>
+	<TG_ScheduleCancelled>The daily tribal gathering has been stopped: its gathering spot is gone or inactive.</TG_ScheduleCancelled>
+	<TG_ScheduleCancelledTech>The daily tribal gathering has been stopped: the tribe has moved past the neolithic era.</TG_ScheduleCancelledTech>
+	<TG_ScheduleSkipped>Today's tribal gathering was skipped: {0}</TG_ScheduleSkipped>
 </LanguageData>

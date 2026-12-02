@@ -19,6 +19,11 @@
 #                  and farm animals outcomes (they join, with VFE Tribals' letters)
 #   area           no organizer when the spot is outside every colonist's allowed area; one
 #                  colonist allowed there organizes it, and it is not called off
+#   rightclick     a real right-click (xdotool) on the disabled command opens the schedule menu;
+#                  needs a display, so it is skipped on 1.7 unless GAME_DISPLAY=gamescope
+#   schedule       the right-click daily schedule: starting by itself, a skipped day (a load
+#                  during its retries keeps them), stopping, and ending past Neolithic or
+#                  without its spot
 #   reload         VFE's ritual precepts, as in an old save, removed on load and not back after
 #   add            a VFE Tribals game saved without this mod, then loaded with it
 #
@@ -42,7 +47,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area reload add)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area rightclick schedule reload add)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -67,7 +72,7 @@ steps() {
 # each can run. A save is made in an earlier launch than the one that loads it.
 LAUNCHES=(
 	"without:none:save-without"
-	"with:mod:gathering solo prioritized advance early multi area reload load-into"
+	"with:mod:gathering solo prioritized advance early multi area rightclick schedule reload load-into"
 )
 
 for t in "${TESTS[@]}"; do

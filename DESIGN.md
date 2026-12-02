@@ -25,6 +25,16 @@ Both are disabled while another gathering or ritual is running on the map (and A
 
 A random colonist who can organize organizes it: one who passes the base game's organizer test (`GatheringsUtility.FindRandomGatheringOrganizer`), may enter the spot's cell (allowed area), can reach the spot, and has nothing blocking social interaction. The last three are the conditions under which a member leaves a gathering (`LordJob_Joinable_Gathering.VoluntaryJoinPriorityFor`), which would call it off at once; the base game's gatherings ensure them by choosing the spot for the organizer (`GatheringsUtility.ValidateGatheringSpot`). Every colonist of the player faction is invited, as with a party. Colonists join voluntarily (`LordJob_VoluntarilyJoinable`), so they come when nothing more important is going on. The organizer's prioritized work order and job queue are cleared, as a ritual clears its participants' (`LordToil_Ritual.UpdateAllDuties`): the party toil's `Party` duty is a medium-priority duty, below the think tree's emergency work, which carries out a prioritized order and leaves a joinable gathering when it does, and the organizer leaving calls the gathering off.
 
+## Daily schedule
+
+VFE Tribals Auto Gathering (`sk.tribalsautogathering`) lets a right-click on the ritual's gizmo start the tribal gathering at that spot every day at the same local time. The game's ritual system has no such feature (obligations only make a ritual due; the player always starts it), and Auto Gathering's implementation is all ritual code (`Command_Ritual` patches, `Dialog_BeginRitual.CreateRitualRoleAssignments`, `RitualBehaviorWorker.TryExecuteOn`), so this mod has its own:
+
+- The Tribal gathering command's right-click menu (Core's `Gizmo.RightClickFloatMenuOptions`) holds it at that spot every day at the current hour, or stops that. One spot at a time, as in Auto Gathering. A scheduled spot's command shows Core's schedule icon and the hour in its description. Core ignores any click on a disabled command (`Command.GizmoOnGUIInt`), and the command is disabled during the cooldown, which a schedule restarts every day, so the command handles a right-click as if it were enabled.
+- At the scheduled time the gathering starts as if the command were pressed. If it can't start then (cooldown, danger, another gathering), it is tried again for an hour, then skipped for the day with a message. The time is saved with the game, so loading a game saved during that hour resumes the tries. A saved time already past its hour, as in a game saved while the mod was inactive, is replaced by the next scheduled time.
+- The schedule ends, with a message, when the spot is gone, no longer the player's, or inactive, or the tribe is past Neolithic.
+
+Auto Gathering's own settings (leaving out slaves, pawns needing medical rest, and pawns with forced jobs) have no counterpart: attendance is voluntary, as at a party.
+
 ## Running it
 
 `LordJob_TribalGathering` derives from Core's `LordJob_Joinable_Gathering`. It lasts 7,500 ticks, as the rituals do, in two toils, in the shape of a marriage ceremony:

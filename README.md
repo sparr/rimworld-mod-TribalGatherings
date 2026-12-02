@@ -2,11 +2,12 @@
 
 A RimWorld mod for [Vanilla Factions Expanded - Tribals](https://steamcommunity.com/sharedfiles/filedetails/?id=3079786283) players who don't have the Ideology expansion.
 
-VFE Tribals' tribal gathering is a ritual, and the ritual system belongs to RimWorld's expansions. Without Ideology, this mod replaces it with a simpler gathering built on the base game's parties and weddings:
+VFE Tribals' tribal gathering and its era advancements are rituals, and the ritual system belongs to RimWorld's expansions. Without Ideology, this mod replaces them with simpler gatherings built on the base game's parties and weddings:
 
-- Every gathering spot and campfire gets a **Tribal gathering** command (Neolithic and earlier, once a day).
+- Every gathering spot and campfire gets a **Tribal gathering** command (Neolithic and earlier, once a day) and an **Advance to** command for the next era, available once the current era's research is done.
 - Every colonist is invited and joins when free, as with a party. The organizer opens the gathering beside the spot while the others watch, and then everyone socializes.
 - A tribal gathering's result (ineffective, uninspiring, encouraging, or inspiring) depends on the attendees' Intellectual skill, their number, and whether it is held at a campfire. It gives VFE Tribals' mood memories and research points for the earliest available projects.
+- An advancement moves the tribe to the next tech level and gives VFE Tribals' cornerstone point.
 
 ## Other mods
 

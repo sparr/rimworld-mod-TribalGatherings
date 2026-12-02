@@ -62,7 +62,8 @@ namespace TribalGatherings
     }
 
     // VFE Tribals registers ritual obligations for its advancement rituals when a game loads and
-    // after research. Without Ideology the game refuses them with an error.
+    // after research. Without Ideology the game refuses them with an error, and this mod's
+    // advancements need none.
     [HarmonyPatch(typeof(VFETribals.GameComponent_Tribals), nameof(VFETribals.GameComponent_Tribals.TryRegisterAdvancementObligation))]
     public static class GameComponent_Tribals_TryRegisterAdvancementObligation_Patch
     {

@@ -1,6 +1,6 @@
 # TribalGatherings
 
-Replaces VFE Tribals' ritual-based tribal gathering with base-game gatherings when Ideology is not active. `DESIGN.md` is the design, including why (Ludeon's rule against running expansion code for players without the expansion) and what each part reuses from the base game. Keep it current with the code.
+Replaces VFE Tribals' ritual-based tribal gathering and era advancements with base-game gatherings when Ideology is not active. `DESIGN.md` is the design, including why (Ludeon's rule against running expansion code for players without the expansion) and what each part reuses from the base game. Keep it current with the code.
 
 Any new use of base-game code must be code the base game itself runs without an expansion (used by Core Defs or Core-only systems, such as parties and weddings). Check the decompiled game, for each supported version, for who calls it before relying on it.
 
@@ -11,7 +11,7 @@ Any new use of base-game code must be code the base game itself runs without an 
 - `Source/TribalGatherings/GatheringCommands.cs`: the commands, their disabled reasons, and starting a gathering. Also a `GatheringWorker` for the `TG_TribalGathering` def.
 - `Source/TribalGatherings/LordJob_TribalGathering.cs`: the lord job (opening toil, then Core's `LordToil_Party`), sounds, attendance, and the opening toil.
 - `Source/TribalGatherings/Compatibility.cs`: recognizing VFE's ritual precepts.
-- `Source/TribalGatherings/GatheringOutcome.cs`: the quality level, the roll (`QualityUtility.GenerateQualityCreatedByPawn`), memories, research, and the letter.
+- `Source/TribalGatherings/GatheringOutcome.cs`: the quality level, the roll (`QualityUtility.GenerateQualityCreatedByPawn`), memories, research, era advancement, and letters.
 - `Common/Defs/Gatherings.xml`: the `GatheringDef` and the organizer's opening duty.
 - `Common/Patches/Thoughts.xml`: VFE's four gathering memories become `Thought_Memory` without Ideology.
 - `Languages/English/Keyed/`: all text.
@@ -34,4 +34,4 @@ The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGath
 
 ## Testing
 
-`./test.sh [1.7] [1.6] [-- test...]` builds the mod and its test mod, `Tests/TribalGatherings.GameTests/`, then runs the tests in game, isolated as `play.sh` is, with Harmony, Vanilla Expanded Framework, and VFE Tribals from the Workshop. The script's header lists the tests: the gathering (plain, one colonist, ending early, two spots pressed in one click, and the spot outside colonists' allowed areas). The test mod reaches this mod and VFE Tribals by reflection, so it loads without them. A launch runs several scenarios, each from the main menu in a new quicktest colony, and returns to the main menu between them. Each scenario writes a report of PASS, FAIL, and INFO lines to `Tests/out/<game version>/report-<scenario>.txt`, beside each launch's `Player-<launch>.log`.
+`./test.sh [1.7] [1.6] [-- test...]` builds the mod and its test mod, `Tests/TribalGatherings.GameTests/`, then runs the tests in game, isolated as `play.sh` is, with Harmony, Vanilla Expanded Framework, and VFE Tribals from the Workshop. The script's header lists the tests: the gathering (plain, one colonist, ending early, two spots pressed in one click, and the spot outside colonists' allowed areas), and the era advancement. The test mod reaches this mod and VFE Tribals by reflection, so it loads without them. A launch runs several scenarios, each from the main menu in a new quicktest colony, and returns to the main menu between them. Each scenario writes a report of PASS, FAIL, and INFO lines to `Tests/out/<game version>/report-<scenario>.txt`, beside each launch's `Player-<launch>.log`.

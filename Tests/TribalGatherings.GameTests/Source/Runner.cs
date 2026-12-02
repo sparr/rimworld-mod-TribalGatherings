@@ -249,6 +249,8 @@ namespace TribalGatherings.GameTests
 
         public static string GatheringLabel => "TG_GatheringLabel".Translate().ToString();
 
+        public static string AdvanceLabel(TechLevel to) => "TG_AdvanceLabel".Translate(to.ToStringHuman()).ToString();
+
         public static Command_Action Command(Thing spot, string label) => Commands(spot).FirstOrDefault(c => c.defaultLabel == label);
 
         public static string Describe(Command_Action c) => c == null ? "missing" : c.Disabled ? "disabled: " + c.disabledReason : "enabled";

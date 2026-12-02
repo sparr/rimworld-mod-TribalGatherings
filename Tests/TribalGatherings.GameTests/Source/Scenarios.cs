@@ -27,6 +27,7 @@ namespace TribalGatherings.GameTests
             {
                 case "gathering": return RunGathering("");
                 case "solo": return RunGathering("solo");
+                case "advance": return Advance();
                 case "early": return EndedEarly();
                 case "multi": return Multi();
                 case "area": return AllowedArea();
@@ -70,6 +71,9 @@ namespace TribalGatherings.GameTests
         }
 
         private static int Gatherings => CurMap.lordManager.lords.Count(l => l.LordJob.GetType().Name == "LordJob_TribalGathering");
+
+        private static Dictionary<ResearchProjectDef, float> Progress =>
+            (Dictionary<ResearchProjectDef, float>)AccessTools.Field(typeof(ResearchManager), "progress").GetValue(Find.ResearchManager);
 
         // Presses the tribal gathering command and follows the gathering to its outcome.
         private static IEnumerator<Wait> RunGathering(string mode)
@@ -128,6 +132,55 @@ namespace TribalGatherings.GameTests
             Check("cooldown after the gathering", after != null && after.Disabled, Describe(after));
             List<LogMessage> e = Errors(errors);
             Check("no errors during the gathering", e.Count == 0, Tests.Describe(e));
+        }
+
+        private static IEnumerator<Wait> Advance()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Animal);
+            List<ResearchProjectDef> animal = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(d => d.techLevel == TechLevel.Animal && d.techprintCount == 0).ToList();
+            foreach (ResearchProjectDef d in animal.Where(d => !d.IsFinished).ToList())
+                Find.ResearchManager.FinishProject(d, doCompletionDialog: false, null, doCompletionLetter: false);
+            // Unfinish one project nothing else needs, so it can be started again.
+            ResearchProjectDef left = animal.FirstOrDefault(d => !animal.Any(o => o.prerequisites != null && o.prerequisites.Contains(d)));
+            Check("an Animal project to leave unfinished", left != null, $"{animal.Count} projects");
+            if (left == null) yield break;
+            Progress[left] = 0f;
+            string label = AdvanceLabel(TechLevel.Neolithic);
+            Command_Action command = Command(spot, label);
+            Info($"with {left.defName} unfinished: {Describe(command)}");
+            Check("advancing needs every startable project", command != null && command.Disabled && command.disabledReason == "TG_ResearchReason".Translate().ToString(), Describe(command));
+            Find.ResearchManager.FinishProject(left, doCompletionDialog: false, null, doCompletionLetter: false);
+            command = Command(spot, label);
+            Check("advance command is enabled once the research is done", command != null && !command.Disabled, Describe(command));
+            if (command == null || command.Disabled) yield break;
+            string before = DefDatabase<RitualOutcomeEffectDef>.GetNamedSilentFail("VFET_AdvanceToNeolithic_Outcome")?.description;
+            Check("the description is VFE Tribals' text from before advancing", before != null && command.Desc.Contains(before), command.Desc);
+
+            GameComponent tribals = Component("GameComponent_Tribals");
+            int points = Traverse.Create(tribals).Field("availableCornerstonePoints").GetValue<int>();
+            Def era = GenDefDatabase.GetAllDefsInDatabaseForDef(Type("VFETribals.EraAdvancementDef"))
+                .FirstOrDefault(d => Traverse.Create(d).Field("newTechLevel").GetValue<TechLevel>() == TechLevel.Neolithic);
+            Info($"era {era?.defName}");
+            int eraPoints = era == null ? 0 : Traverse.Create(era).Field("cornerstonePoint").GetValue<int>();
+            int errors = LogSeen.Count;
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            command.action();
+            Check("pressing it starts a gathering", Gathering != null);
+            // As another selected spot's command would be, in the same click.
+            command.action();
+            Check("pressing it again starts nothing", Gatherings == 1, $"{Gatherings}");
+            yield return new Wait("the advancement to end", () => Gathering == null, GatheringTimeout);
+            Check("tech level is Neolithic", Faction.OfPlayer.def.techLevel == TechLevel.Neolithic, $"{Faction.OfPlayer.def.techLevel}");
+            Check("VFE Tribals' tech level is Neolithic", Traverse.Create(tribals).Field("playerTechLevel").GetValue<TechLevel>() == TechLevel.Neolithic);
+            int pointsNow = Traverse.Create(tribals).Field("availableCornerstonePoints").GetValue<int>();
+            Check("cornerstone point gained", pointsNow == points + eraPoints, $"{points} -> {pointsNow}, era gives {eraPoints}");
+            List<Letter> got = LettersSince(letters);
+            Check("an era letter", era != null && got.Any(l => l.Label.ToString() == era.LabelCap.ToString()), string.Join(", ", got.Select(l => l.Label.ToString())));
+            Check("next: tribal gathering and advance to Medieval", Command(spot, GatheringLabel) != null && Command(spot, AdvanceLabel(TechLevel.Medieval)) != null,
+                string.Join(", ", Commands(spot).Select(c => c.defaultLabel)));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors during the advancement", e.Count == 0, Tests.Describe(e));
         }
 
         // Ending early, as VFE Tribals' rituals do: during the opening it is called off with no

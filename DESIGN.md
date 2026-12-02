@@ -1,6 +1,6 @@
 # Design
 
-Vanilla Factions Expanded - Tribals (VFE Tribals) builds its tribal gathering and its five era advancements on the game's ritual system (`Precept_Ritual`, `Dialog_BeginRitual`, `LordJob_Ritual`, ritual outcome workers). This mod gives players without Ideology, whether or not they have other expansions, the tribal gathering through the base game's gathering system (parties, marriage ceremonies), and turns VFE Tribals' ritual versions off for them.
+Vanilla Factions Expanded - Tribals (VFE Tribals) builds its tribal gathering and its five era advancements on the game's ritual system (`Precept_Ritual`, `Dialog_BeginRitual`, `LordJob_Ritual`, ritual outcome workers). This mod gives players without Ideology, whether or not they have other expansions, the same events through the base game's gathering system (parties, marriage ceremonies), and turns VFE Tribals' ritual versions off for them.
 
 ## When it is active
 
@@ -11,13 +11,16 @@ Only when Ideology is not active (`ModsConfig.IdeologyActive` is false). With Id
 - `Precept_Ritual.ShouldShowGizmo` is skipped (a prefix returning false) for VFE Tribals' six ritual precepts (`VFET_TribalGathering` and the five `VFET_AdvanceTo*`), so their gizmos, which start the ritual versions, do not show.
 - The four tribal gathering mood memories (`VFET_Ineffective`, `VFET_Uninspiring`, `VFET_Encouraging`, `VFET_Inspiring`) use `Thought_AttendedRitual`, which only DLC content runs. Without Ideology they are patched to `Thought_Memory`.
 - `GameComponent_Tribals.TryRegisterAdvancementObligation` is skipped. VFE Tribals calls it when a game loads, after research, and on era changes, to register obligations for its advancement rituals; without Ideology `Precept_Ritual.AddObligation` refuses them with an error. This replaces VFE Tribals PR #16's guard in `RitualObligationTrigger_TargetTechlevel`, and PR #16's outcome worker fixes are not needed because the ritual outcomes never run.
-- Nothing else in VFE Tribals is patched.
+- Nothing else in VFE Tribals is patched. Era advancement sets the same public state VFE Tribals' `GameComponent_Tribals.AdvanceToEra` sets (faction tech level, `playerTechLevel`, cornerstone points), without the obligation registration that method also does, which walks the ritual precepts.
 
 ## Starting a gathering
 
-Every active gathering spot (`CompGatherSpot`: party spots, campfires, and anything else with the comp) gets a **Tribal gathering** command, added by a postfix on `CompGatherSpot.CompGetGizmosExtra`, while the player faction's tech level is Neolithic or lower. One per day (60,000 ticks), like the ritual's cooldown.
+Every active gathering spot (`CompGatherSpot`: party spots, campfires, and anything else with the comp) gets up to two commands, added by a postfix on `CompGatherSpot.CompGetGizmosExtra`:
 
-It is disabled while another gathering or ritual is running on the map, while the map is in danger, or when no colonist can organize. There is no dialog. Pressing the command checks these again, because with several spots selected the game runs every selected spot's command: the first one starts, and the rest are stopped by the running gathering or the cooldown.
+- **Tribal gathering**, while the player faction's tech level is Neolithic or lower. One per day (60,000 ticks), like the ritual's cooldown.
+- **Advance to <era>**, when VFE Tribals has an `EraAdvancementDef` for the next tech level. Disabled, with the reason, while a project at the current tech level that needs no techprints can still be started, as for VFE Tribals' advancement rituals. Its description ends with VFE Tribals' text for the advancement ritual, from its outcome def (`VFET_AdvanceTo<level>_Outcome`); the era's own description is the text of the letter sent after advancing.
+
+Both are disabled while another gathering or ritual is running on the map (and Advance while another advancement is running on any map), while the map is in danger, or when no colonist can organize. There is no dialog. Pressing a command checks these again, because with several spots selected the game runs every selected spot's command: the first one starts, and the rest are stopped by the running gathering or the cooldown. An advancement also does nothing if the tribe has already reached its era.
 
 A random colonist who can organize organizes it: one who passes the base game's organizer test (`GatheringsUtility.FindRandomGatheringOrganizer`), may enter the spot's cell (allowed area), can reach the spot, and has nothing blocking social interaction. The last three are the conditions under which a member leaves a gathering (`LordJob_Joinable_Gathering.VoluntaryJoinPriorityFor`), which would call it off at once; the base game's gatherings ensure them by choosing the spot for the organizer (`GatheringsUtility.ValidateGatheringSpot`). Every colonist of the player faction is invited, as with a party. Colonists join voluntarily (`LordJob_VoluntarilyJoinable`), so they come when nothing more important is going on.
 
@@ -28,9 +31,9 @@ A random colonist who can organize organizes it: one who passes the base game's 
 1. **Opening** (the first 20%): the organizer stands beside the gathering spot (in the ring of cells around it) and socializes (a duty made of Core job givers: go to the cell, then `JobGiver_StandAndBeSociallyActive`). Everyone else watches the spot with Core's `Spectate` duty, whose cells are chosen with `SpectatorCellFinder`, as at a wedding.
 2. **Gathering** (the rest): Core's `LordToil_Party`, with the `Party` duty: talking, eating, recreation, and joy, in the gathering area.
 
-VFE Tribals' tribal gathering sounds play during the second toil.
+VFE Tribals' sounds for each kind play during the second toil.
 
-A gathering ends early under the same conditions as a party: the organizer can no longer continue, high danger, a participant killed, or the organizer leaving; and when its spot is gone. As in VFE Tribals' rituals, whose opening stage is essential (`LordJob_Ritual.RitualFinished`), ending during the opening calls it off with a message and no outcome, and ending later finishes it, with no message, on the share of it that ran. A tribal gathering's quality level is then multiplied as a ritual's quality is (`RitualOutcomeEffectWorker_FromQuality.ProgressToQualityMapping`): by 25% just after starting, rising linearly to 100% at the end, rounded, before the inspiration's levels.
+A gathering ends early under the same conditions as a party: the organizer can no longer continue, high danger, a participant killed, or the organizer leaving; and when its spot is gone. As in VFE Tribals' rituals, whose opening stage is essential (`LordJob_Ritual.RitualFinished`), ending during the opening calls it off with a message and no outcome, and ending later finishes it, with no message, on the share of it that ran. A tribal gathering's quality level is then multiplied as a ritual's quality is (`RitualOutcomeEffectWorker_FromQuality.ProgressToQualityMapping`): by 25% just after starting, rising linearly to 100% at the end, rounded, before the inspiration's levels. An advancement advances as if it had run to the end.
 
 Attendance is the number of ticks each pawn spent in the gathering area (`LordToilData_Gathering.presentForTicks`), summed over both toils.
 
@@ -50,6 +53,10 @@ Effects:
 - Each attendee gets the outcome's memory, scaled by attendance as a party scales its memory.
 - Research: 2, 4, 8, or 12 points per attendee (the numbers in VFE Tribals' description), given to the startable Animal-level projects, or Neolithic ones when no Animal ones remain. The current project, if it is one of them, gets half; the rest is split among the others in random shares. Projects that complete get the usual research completion dialog (`ResearchManager.AddProgress`).
 - A letter with the outcome, the quality level and its parts, and the research given.
+
+## Outcome of an era advancement
+
+No roll. If anyone attended, the faction advances to the era's tech level and gains its cornerstone point, with a letter carrying VFE Tribals' text for the era.
 
 ## Not covered
 

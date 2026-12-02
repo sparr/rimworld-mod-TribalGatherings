@@ -5,6 +5,7 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 using Verse.AI.Group;
+using VFETribals;
 
 namespace TribalGatherings
 {
@@ -18,34 +19,69 @@ namespace TribalGatherings
             Thing spot = comp.parent;
             if (!spot.Spawned || spot.Faction != Faction.OfPlayer || !comp.Active)
                 yield break;
-            if (Faction.OfPlayer.def.techLevel <= TechLevel.Neolithic)
-                yield return Command(spot);
+            TechLevel tech = Faction.OfPlayer.def.techLevel;
+            if (tech <= TechLevel.Neolithic)
+                yield return Command(spot, null);
+            EraAdvancementDef next = NextEra();
+            if (next != null)
+                yield return Command(spot, next);
         }
 
-        public static string Label => "TG_GatheringLabel".Translate().ToString();
+        public static EraAdvancementDef NextEra()
+        {
+            TechLevel tech = Faction.OfPlayer.def.techLevel;
+            return DefDatabase<EraAdvancementDef>.AllDefsListForReading.FirstOrDefault(d => d.newTechLevel == tech + 1);
+        }
 
-        private static Command_Action Command(Thing spot)
+        public static string Label(EraAdvancementDef era)
+        {
+            return era == null ? "TG_GatheringLabel".Translate().ToString() : "TG_AdvanceLabel".Translate(era.newTechLevel.ToStringHuman()).ToString();
+        }
+
+        private static Command_Action Command(Thing spot, EraAdvancementDef era)
         {
             var command = new Command_Action
             {
-                defaultLabel = Label,
-                defaultDesc = "TG_GatheringDesc".Translate().ToString(),
-                icon = ContentFinder<Texture2D>.Get(IconFolder + "Ritual_TribalGathering", reportFailure: false) ?? BaseContent.BadTex,
-                action = () => Start(spot),
+                defaultLabel = Label(era),
+                defaultDesc = era == null
+                    ? "TG_GatheringDesc".Translate().ToString()
+                    : "TG_AdvanceDesc".Translate(era.newTechLevel.ToStringHuman(), AdvanceDescription(era)).ToString(),
+                icon = ContentFinder<Texture2D>.Get(IconFolder + (era == null ? "Ritual_TribalGathering" : "Ritual_" + era.defName.Replace("VFET_", "")), reportFailure: false) ?? BaseContent.BadTex,
+                action = () => Start(spot, era),
             };
-            string reason = CannotStartReason(spot);
+            string reason = CannotStartReason(spot, era);
             if (reason != null)
                 command.Disable(reason);
             return command;
         }
 
-        public static string CannotStartReason(Thing spot)
+        // The era's description is the letter sent after advancing. Before it, VFE Tribals' ritual
+        // shows its outcome def's description, which this reads (data only).
+        public static string AdvanceDescription(EraAdvancementDef era)
+        {
+            RitualOutcomeEffectDef outcome = DefDatabase<RitualOutcomeEffectDef>.GetNamedSilentFail("VFET_AdvanceTo" + era.newTechLevel + "_Outcome");
+            return outcome?.description ?? era.description;
+        }
+
+        public static string CannotStartReason(Thing spot, EraAdvancementDef era)
         {
             Map map = spot.Map;
-            int left = GameComponent_TribalGatherings.Get().CooldownLeft;
-            if (left > 0)
-                return "TG_CooldownReason".Translate(left.ToStringTicksToPeriod());
+            if (era == null)
+            {
+                int left = GameComponent_TribalGatherings.Get().CooldownLeft;
+                if (left > 0)
+                    return "TG_CooldownReason".Translate(left.ToStringTicksToPeriod());
+            }
+            else
+            {
+                string research = ResearchReason();
+                if (research != null)
+                    return research;
+            }
             if (map.lordManager.lords.Any(l => l.LordJob is LordJob_TribalGathering) || GatheringsUtility.AnyLordJobPreventsNewGatherings(map))
+                return "TG_BusyReason".Translate();
+            // One advancement at a time, on any map.
+            if (era != null && Find.Maps.Any(m => m.lordManager.lords.Any(l => l.LordJob is LordJob_TribalGathering job && job.Era != null)))
                 return "TG_BusyReason".Translate();
             if (map.dangerWatcher.DangerRating != StoryDanger.None)
                 return "TG_DangerReason".Translate();
@@ -73,18 +109,29 @@ namespace TribalGatherings
             }
         }
 
-        public static bool Start(Thing spot)
+        // VFE Tribals' requirement: no project of the current tech level (without techprints) can
+        // still be started.
+        public static string ResearchReason()
+        {
+            TechLevel tech = Faction.OfPlayer.def.techLevel;
+            if (DefDatabase<ResearchProjectDef>.AllDefsListForReading.Any(p => p.techLevel == tech && p.techprintCount == 0 && p.CanStartNow))
+                return "TG_ResearchReason".Translate().ToString();
+            return null;
+        }
+
+        public static bool Start(Thing spot, EraAdvancementDef era)
         {
             // With several spots selected, a click runs every spot's command. The first one starts,
             // and this stops the others.
-            if (CannotStartReason(spot) != null)
+            if (CannotStartReason(spot, era) != null)
                 return false;
             Map map = spot.Map;
             Pawn organizer = Organizers(spot).RandomElement();
-            var job = new LordJob_TribalGathering(spot, organizer);
+            var job = new LordJob_TribalGathering(spot, organizer, era);
             LordMaker.MakeNewLord(Faction.OfPlayer, job, map, new[] { organizer });
-            GameComponent_TribalGatherings.Get().lastGatheringTick = Find.TickManager.TicksGame;
-            Messages.Message("TG_Started".Translate(Label.UncapitalizeFirst().Named("GATHERING"), organizer.Named("ORGANIZER")), spot, MessageTypeDefOf.PositiveEvent);
+            if (era == null)
+                GameComponent_TribalGatherings.Get().lastGatheringTick = Find.TickManager.TicksGame;
+            Messages.Message("TG_Started".Translate(Label(era).UncapitalizeFirst().Named("GATHERING"), organizer.Named("ORGANIZER")), spot, MessageTypeDefOf.PositiveEvent);
             return true;
         }
     }
@@ -105,7 +152,7 @@ namespace TribalGatherings
         protected override LordJob CreateLordJob(IntVec3 spot, Pawn organizer)
         {
             Thing thing = spot.GetThingList(organizer.Map).FirstOrDefault(t => t.TryGetComp<CompGatherSpot>() != null);
-            return new LordJob_TribalGathering(thing, organizer);
+            return new LordJob_TribalGathering(thing, organizer, null);
         }
     }
 }

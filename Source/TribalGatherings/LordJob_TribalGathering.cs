@@ -5,10 +5,11 @@ using Verse;
 using Verse.AI;
 using Verse.AI.Group;
 using Verse.Sound;
+using VFETribals;
 
 namespace TribalGatherings
 {
-    // A tribal gathering, shaped like a marriage ceremony: an opening at the
+    // A tribal gathering or era advancement, shaped like a marriage ceremony: an opening at the
     // gathering spot, then a party. Every colonist is invited and joins voluntarily.
     public class LordJob_TribalGathering : LordJob_Joinable_Gathering
     {
@@ -16,21 +17,24 @@ namespace TribalGatherings
         public const float OpeningShare = 0.2f;
 
         private Thing target;
+        private EraAdvancementDef era;
         private int startTick = -1;
         private Sustainer sustainer;
 
         public LordJob_TribalGathering() { }
 
-        public LordJob_TribalGathering(Thing target, Pawn organizer)
+        public LordJob_TribalGathering(Thing target, Pawn organizer, EraAdvancementDef era)
             : base(target.Position, organizer, TG_DefOf.TG_TribalGathering)
         {
             this.target = target;
+            this.era = era;
             durationTicks = Duration;
             startTick = Find.TickManager.TicksGame;
         }
 
         public Thing Target => target;
-        public string Label => GatheringCommands.Label.UncapitalizeFirst();
+        public EraAdvancementDef Era => era;
+        public string Label => GatheringCommands.Label(era).UncapitalizeFirst();
         public override bool AllowStartNewGatherings => false;
         public override bool OrganizerIsStartingPawn => true;
         public override int TicksLeft => durationTicks - (Find.TickManager.TicksGame - startTick);
@@ -94,20 +98,33 @@ namespace TribalGatherings
         // The share of the duration that has passed.
         public float Progress => UnityEngine.Mathf.Clamp01((float)(Find.TickManager.TicksGame - startTick) / durationTicks);
 
-        // VFE Tribals' sounds for the gathering, during the party.
+        // VFE Tribals' sounds for the gathering or era, during the party.
         public override void LordJobTick()
         {
             base.LordJobTick();
             if (!(lord.CurLordToil is LordToil_Party) || target == null || !target.Spawned)
                 return;
-            if (organizer != null && organizer.IsHashIntervalTick(240))
+            bool tribal = era == null || era.newTechLevel == TechLevel.Neolithic;
+            if (tribal && organizer != null && organizer.IsHashIntervalTick(240))
                 DefDatabase<SoundDef>.GetNamedSilentFail("VFET_RitualSounds_TribalGathering")?.PlayOneShot(new TargetInfo(spot, Map));
             if (sustainer == null || sustainer.Ended)
             {
-                SoundDef def = DefDatabase<SoundDef>.GetNamedSilentFail("VFET_RitualSustainer_TribalGathering");
+                SoundDef def = DefDatabase<SoundDef>.GetNamedSilentFail(SustainerName());
                 sustainer = def?.TrySpawnSustainer(SoundInfo.InMap(new TargetInfo(spot, Map), MaintenanceType.PerTick));
             }
             sustainer?.Maintain();
+        }
+
+        private string SustainerName()
+        {
+            switch (era?.newTechLevel)
+            {
+                case TechLevel.Medieval: return "VFET_RitualSustainer_MedievalGathering";
+                case TechLevel.Industrial: return "VFET_RitualSustainer_IndustrialGathering";
+                case TechLevel.Spacer: return "VFET_RitualSustainer_SpacerGathering";
+                case TechLevel.Ultra: return "VFET_RitualSustainer_UltraGathering";
+                default: return "VFET_RitualSustainer_TribalGathering";
+            }
         }
 
         // Ticks each pawn spent in the gathering area, over both toils.
@@ -138,13 +155,17 @@ namespace TribalGatherings
                 Messages.Message("TG_NobodyCame".Translate(Label), new TargetInfo(spot, Map), MessageTypeDefOf.NeutralEvent);
                 return;
             }
-            GatheringOutcome.Apply(this, attendees, presence, progress);
+            if (era != null)
+                GatheringOutcome.AdvanceEra(this, era);
+            else
+                GatheringOutcome.Apply(this, attendees, presence, progress);
         }
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_References.Look(ref target, "target");
+            Scribe_Defs.Look(ref era, "era");
             Scribe_Values.Look(ref startTick, "startTick", -1);
         }
     }

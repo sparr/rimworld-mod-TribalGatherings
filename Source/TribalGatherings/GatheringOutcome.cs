@@ -3,6 +3,7 @@ using System.Linq;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using VFETribals;
 
 namespace TribalGatherings
 {
@@ -12,6 +13,21 @@ namespace TribalGatherings
         private static readonly string[] Outcomes = { "Ineffective", "Uninspiring", "Encouraging", "Inspiring" };
         private static readonly int[] PointsPerAttendee = { 2, 4, 8, 12 };
         private static HashSet<ThingDef> fires;
+
+        public static void AdvanceEra(LordJob_TribalGathering job, EraAdvancementDef era)
+        {
+            if (Faction.OfPlayer.def.techLevel >= era.newTechLevel)
+                return;
+            // What GameComponent_Tribals.AdvanceToEra sets, without its ritual obligations.
+            Faction.OfPlayer.def.techLevel = era.newTechLevel;
+            GameComponent_Tribals tribals = Current.Game.GetComponent<GameComponent_Tribals>();
+            if (tribals != null)
+            {
+                tribals.playerTechLevel = era.newTechLevel;
+                tribals.OffsetAvailableCornerstonePoints(era.cornerstonePoint);
+            }
+            Find.LetterStack.ReceiveLetter(era.LabelCap, era.description, LetterDefOf.PositiveEvent, new LookTargets(job.Target));
+        }
 
         // The quality level for the base game's crafting quality roll, and its parts for the letter.
         public static int Level(List<Pawn> attendees, Thing target, out string parts)

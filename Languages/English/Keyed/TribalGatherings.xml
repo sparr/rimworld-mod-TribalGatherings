@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+	<TG_GatheringLabel>Tribal gathering</TG_GatheringLabel>
+	<TG_GatheringDesc>Gather the tribe here to brainstorm a way through the research projects. Every colonist is invited, and each attendee earns between 2 and 12 research points for the available projects, depending on how well it goes. Animal-level projects come first. More attendees, higher Intellectual skill, and a campfire make a good result more likely. Takes about 3 hours; once a day.</TG_GatheringDesc>
+	<TG_CooldownReason>Can hold another gathering in {0}.</TG_CooldownReason>
+	<TG_BusyReason>Another gathering is under way.</TG_BusyReason>
+	<TG_DangerReason>Not while the colony is in danger.</TG_DangerReason>
+	<TG_NoOrganizerReason>Nobody is free to organize it.</TG_NoOrganizerReason>
+	<TG_LordReport>Attending a tribal gathering</TG_LordReport>
+	<TG_Started>{ORGANIZER_labelShort} has called the tribe together: {GATHERING}.</TG_Started>
+	<TG_OpeningOver>{0}: the introduction is over and the gathering is beginning.</TG_OpeningOver>
+	<TG_CalledOff>The {0} has been called off.</TG_CalledOff>
+	<TG_NobodyCame>Nobody attended the {0}.</TG_NobodyCame>
+
+	<TG_Outcome_Ineffective>ineffective</TG_Outcome_Ineffective>
+	<TG_Outcome_Uninspiring>uninspiring</TG_Outcome_Uninspiring>
+	<TG_Outcome_Encouraging>encouraging</TG_Outcome_Encouraging>
+	<TG_Outcome_Inspiring>inspiring</TG_Outcome_Inspiring>
+	<TG_OutcomeLetterLabel>{0} tribal gathering</TG_OutcomeLetterLabel>
+	<TG_OutcomeLetterText>The tribal gathering was {0}. {1} attended, and the tribe gained {2} research points.\n\nQuality level {3}: {4}.</TG_OutcomeLetterText>
+	<TG_QualityMeanSkill>{0} from mean Intellectual skill {1}</TG_QualityMeanSkill>
+	<TG_QualityAttendance>+{0} for {1} attendees</TG_QualityAttendance>
+	<TG_QualityFire>+1 at a {0}</TG_QualityFire>
+	<TG_QualityInspired>+2 levels from the organizer's inspiration</TG_QualityInspired>
+	<TG_QualityProgress>x{1} for ending early, {0} of the way through</TG_QualityProgress>
+</LanguageData>

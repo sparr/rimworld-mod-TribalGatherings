@@ -1,0 +1,211 @@
+using System.Collections.Generic;
+using System.Linq;
+using RimWorld;
+using Verse;
+using Verse.AI;
+using Verse.AI.Group;
+using Verse.Sound;
+
+namespace TribalGatherings
+{
+    // A tribal gathering, shaped like a marriage ceremony: an opening at the
+    // gathering spot, then a party. Every colonist is invited and joins voluntarily.
+    public class LordJob_TribalGathering : LordJob_Joinable_Gathering
+    {
+        public const int Duration = 7500;
+        public const float OpeningShare = 0.2f;
+
+        private Thing target;
+        private int startTick = -1;
+        private Sustainer sustainer;
+
+        public LordJob_TribalGathering() { }
+
+        public LordJob_TribalGathering(Thing target, Pawn organizer)
+            : base(target.Position, organizer, TG_DefOf.TG_TribalGathering)
+        {
+            this.target = target;
+            durationTicks = Duration;
+            startTick = Find.TickManager.TicksGame;
+        }
+
+        public Thing Target => target;
+        public string Label => GatheringCommands.Label.UncapitalizeFirst();
+        public override bool AllowStartNewGatherings => false;
+        public override bool OrganizerIsStartingPawn => true;
+        public override int TicksLeft => durationTicks - (Find.TickManager.TicksGame - startTick);
+
+        public override string GetReport(Pawn pawn) => "TG_LordReport".Translate();
+
+        protected override LordToil CreateGatheringToil(IntVec3 spot, Pawn organizer, GatheringDef gatheringDef)
+        {
+            return new LordToil_Party(spot, gatheringDef);
+        }
+
+        protected override bool ShouldBeCalledOff()
+        {
+            return base.ShouldBeCalledOff() || target == null || !target.Spawned;
+        }
+
+        public override StateGraph CreateGraph()
+        {
+            var graph = new StateGraph();
+            int openingTicks = (int)(durationTicks * OpeningShare);
+            var opening = new LordToil_TribalOpening(spot, gatheringDef, target, organizer);
+            graph.AddToil(opening);
+            LordToil party = CreateGatheringToil(spot, organizer, gatheringDef);
+            graph.AddToil(party);
+            var end = new LordToil_End();
+            graph.AddToil(end);
+
+            var begin = new Transition(opening, party);
+            begin.AddTrigger(new Trigger_TicksPassed(openingTicks));
+            begin.AddPreAction(new TransitionAction_Message("TG_OpeningOver".Translate(Label.CapitalizeFirst()), MessageTypeDefOf.NeutralEvent, new TargetInfo(spot, Map)));
+            graph.AddTransition(begin);
+
+            timeoutTrigger = new Trigger_TicksPassed(durationTicks - openingTicks);
+            var finish = new Transition(party, end);
+            finish.AddTrigger(timeoutTrigger);
+            finish.AddPreAction(new TransitionAction_Custom(() => Finish(1f)));
+            graph.AddTransition(finish);
+
+            // As in VFE Tribals' rituals, whose opening stage is essential (LordJob_Ritual.
+            // RitualFinished): ending during the opening calls it off, and ending later finishes it
+            // with the share of it that ran.
+            var calledOff = new Transition(opening, end);
+            AddCallOffTriggers(calledOff);
+            calledOff.AddPreAction(new TransitionAction_Message("TG_CalledOff".Translate(Label), MessageTypeDefOf.NegativeEvent, new TargetInfo(spot, Map)));
+            graph.AddTransition(calledOff);
+
+            var endedEarly = new Transition(party, end);
+            AddCallOffTriggers(endedEarly);
+            endedEarly.AddPreAction(new TransitionAction_Custom(() => Finish(Progress)));
+            graph.AddTransition(endedEarly);
+            return graph;
+        }
+
+        private void AddCallOffTriggers(Transition transition)
+        {
+            transition.AddTrigger(new Trigger_TickCondition(ShouldBeCalledOff));
+            transition.AddTrigger(new Trigger_PawnKilled());
+            transition.AddTrigger(new Trigger_PawnLost(PawnLostCondition.LeftVoluntarily, organizer));
+        }
+
+        // The share of the duration that has passed.
+        public float Progress => UnityEngine.Mathf.Clamp01((float)(Find.TickManager.TicksGame - startTick) / durationTicks);
+
+        // VFE Tribals' sounds for the gathering, during the party.
+        public override void LordJobTick()
+        {
+            base.LordJobTick();
+            if (!(lord.CurLordToil is LordToil_Party) || target == null || !target.Spawned)
+                return;
+            if (organizer != null && organizer.IsHashIntervalTick(240))
+                DefDatabase<SoundDef>.GetNamedSilentFail("VFET_RitualSounds_TribalGathering")?.PlayOneShot(new TargetInfo(spot, Map));
+            if (sustainer == null || sustainer.Ended)
+            {
+                SoundDef def = DefDatabase<SoundDef>.GetNamedSilentFail("VFET_RitualSustainer_TribalGathering");
+                sustainer = def?.TrySpawnSustainer(SoundInfo.InMap(new TargetInfo(spot, Map), MaintenanceType.PerTick));
+            }
+            sustainer?.Maintain();
+        }
+
+        // Ticks each pawn spent in the gathering area, over both toils.
+        private Dictionary<Pawn, int> Presence()
+        {
+            var presence = new Dictionary<Pawn, int>();
+            foreach (LordToil toil in lord.Graph.lordToils)
+            {
+                if (!(toil.data is LordToilData_Gathering data))
+                    continue;
+                foreach (KeyValuePair<Pawn, int> entry in data.presentForTicks)
+                {
+                    if (entry.Key == null || entry.Value <= 0)
+                        continue;
+                    presence.TryGetValue(entry.Key, out int ticks);
+                    presence[entry.Key] = ticks + entry.Value;
+                }
+            }
+            return presence;
+        }
+
+        private void Finish(float progress)
+        {
+            Dictionary<Pawn, int> presence = Presence();
+            List<Pawn> attendees = presence.Keys.Where(p => !p.Dead).ToList();
+            if (attendees.Count == 0)
+            {
+                Messages.Message("TG_NobodyCame".Translate(Label), new TargetInfo(spot, Map), MessageTypeDefOf.NeutralEvent);
+                return;
+            }
+            GatheringOutcome.Apply(this, attendees, presence, progress);
+        }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_References.Look(ref target, "target");
+            Scribe_Values.Look(ref startTick, "startTick", -1);
+        }
+    }
+
+    // The opening: the organizer stands beside the gathering spot, and everyone else watches it,
+    // with the base game's Spectate duty as at a wedding.
+    public class LordToil_TribalOpening : LordToil_Gathering
+    {
+        private readonly Thing target;
+        private readonly Pawn organizer;
+        private CellRect spectateRect;
+        private SpectateRectSide sides = SpectateRectSide.None;
+        private IntVec3 organizerCell = IntVec3.Invalid;
+
+        public LordToil_TribalOpening(IntVec3 spot, GatheringDef gatheringDef, Thing target, Pawn organizer)
+            : base(spot, gatheringDef)
+        {
+            this.target = target;
+            this.organizer = organizer;
+        }
+
+        public override ThinkTreeDutyHook VoluntaryJoinDutyHookFor(Pawn p)
+        {
+            return p == organizer ? TG_DefOf.TG_OpenGathering.hook : DutyDefOf.Spectate.hook;
+        }
+
+        public override void UpdateAllDuties()
+        {
+            if (sides == SpectateRectSide.None)
+                Layout();
+            foreach (Pawn pawn in lord.ownedPawns)
+            {
+                if (pawn == organizer && organizerCell.IsValid)
+                {
+                    pawn.mindState.duty = new PawnDuty(TG_DefOf.TG_OpenGathering, organizerCell);
+                    continue;
+                }
+                pawn.mindState.duty = new PawnDuty(DutyDefOf.Spectate)
+                {
+                    spectateRect = spectateRect,
+                    spectateRectAllowedSides = sides,
+                };
+            }
+        }
+
+        private void Layout()
+        {
+            spectateRect = target != null && target.Spawned ? target.OccupiedRect() : CellRect.SingleCell(spot);
+            sides = SpectatorCellFinder.FindSingleBestSide(spectateRect, Map);
+            if (sides == SpectateRectSide.None)
+                sides = SpectateRectSide.All;
+            organizerCell = IntVec3.Invalid;
+            // The ring of cells around the spot, whatever its size.
+            foreach (IntVec3 cell in spectateRect.ExpandedBy(1).EdgeCells)
+            {
+                if (cell.InBounds(Map) && cell.Standable(Map) && (organizer == null || organizer.CanReach(cell, PathEndMode.OnCell, Danger.Some)))
+                {
+                    organizerCell = cell;
+                    break;
+                }
+            }
+        }
+    }
+}

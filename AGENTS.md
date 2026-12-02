@@ -1,0 +1,33 @@
+# TribalGatherings
+
+Replaces VFE Tribals' ritual-based tribal gathering with base-game gatherings when Ideology is not active. `DESIGN.md` is the design, including why (Ludeon's rule against running expansion code for players without the expansion) and what each part reuses from the base game. Keep it current with the code.
+
+Any new use of base-game code must be code the base game itself runs without an expansion (used by Core Defs or Core-only systems, such as parties and weddings). Check the decompiled game, for each supported version, for who calls it before relying on it.
+
+## Layout
+
+- `Source/TribalGatherings/TribalGatheringsMod.cs`: Harmony setup, `Active` (Ideology not active), and the patches: hide VFE's ritual gizmos, add commands to `CompGatherSpot`, and skip VFE's `TryRegisterAdvancementObligation`.
+- `Source/TribalGatherings/GameComponent_TribalGatherings.cs`: the daily limit.
+- `Source/TribalGatherings/GatheringCommands.cs`: the commands, their disabled reasons, and starting a gathering. Also a `GatheringWorker` for the `TG_TribalGathering` def.
+- `Source/TribalGatherings/LordJob_TribalGathering.cs`: the lord job (opening toil, then Core's `LordToil_Party`), sounds, attendance, and the opening toil.
+- `Source/TribalGatherings/Compatibility.cs`: recognizing VFE's ritual precepts.
+- `Source/TribalGatherings/GatheringOutcome.cs`: the quality level, the roll (`QualityUtility.GenerateQualityCreatedByPawn`), memories, research, and the letter.
+- `Common/Defs/Gatherings.xml`: the `GatheringDef` and the organizer's opening duty.
+- `Common/Patches/Thoughts.xml`: VFE's four gathering memories become `Thought_Memory` without Ideology.
+- `Languages/English/Keyed/`: all text.
+- `Tests/odds.py`: prints VFE Tribals' outcome odds beside this mod's for a range of tribes.
+- `Tests/rimworld-env.sh`: launch helper for `play.sh`.
+- `Tests/build.sh`: builds the mod and stages it in `Tests/out/build/` for `play.sh`.
+
+## Building
+
+    RIMWORLD_WORKSHOP=<steamapps/workshop/content/294100> dotnet build -c Release Source/TribalGatherings/TribalGatherings.csproj
+
+The project builds for 1.6 (`net48`) and 1.7 (`net10.0`) into `Source/TribalGatherings/bin/<version>/`, and references Harmony and VFE Tribals' DLL from their Workshop folders. `play.sh` builds it with `Tests/build.sh`, which stages it with the mod's files as a mod folder in `Tests/out/build/`.
+
+`1.6/Assemblies/` and `1.7/Assemblies/` are committed, and only change in a release's commit, with the version in `About/About.xml` and the project: `dotnet build -c Release -p:ReleaseBuild=true ...` writes them.
+
+## Playing
+
+`./play.sh` builds and starts 1.7 with Harmony, Vanilla Expanded Framework, VFE Tribals (from the Workshop), and this mod, isolated from the real profile and Steam. Paths come from `local.env` (see `local.env.example`).
+

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+	<!-- Without Ideology, VFE Tribals' gathering memories are given by this mod, as plain memories. -->
+	<Operation Class="PatchOperationFindMod">
+		<mods>
+			<li>Ideology</li>
+		</mods>
+		<nomatch Class="PatchOperationReplace">
+			<xpath>Defs/ThoughtDef[defName="VFET_Ineffective" or defName="VFET_Uninspiring" or defName="VFET_Encouraging" or defName="VFET_Inspiring"]/thoughtClass</xpath>
+			<value>
+				<thoughtClass>Thought_Memory</thoughtClass>
+			</value>
+		</nomatch>
+	</Operation>
+</Patch>

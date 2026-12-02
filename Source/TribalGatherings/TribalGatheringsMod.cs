@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using RimWorld;
+using Verse;
+using Verse.AI;
+
+namespace TribalGatherings
+{
+    [StaticConstructorOnStartup]
+    public static class TribalGatheringsMod
+    {
+        static TribalGatheringsMod()
+        {
+            new Harmony("sparr.tribalgatherings").PatchAll(typeof(TribalGatheringsMod).Assembly);
+        }
+
+        // VFE Tribals' rituals are used when Ideology is active; this mod's gatherings otherwise.
+        public static bool Active => !ModsConfig.IdeologyActive;
+    }
+
+    [DefOf]
+    public static class TG_DefOf
+    {
+        public static GatheringDef TG_TribalGathering;
+        public static DutyDef TG_OpenGathering;
+
+        static TG_DefOf()
+        {
+            DefOfHelper.EnsureInitializedInCtor(typeof(TG_DefOf));
+        }
+    }
+
+    // Without Ideology, VFE Tribals' ritual precepts are still on ideoligions. This keeps their
+    // gizmo check, and the ritual code behind it, from running.
+    [HarmonyPatch(typeof(Precept_Ritual), nameof(Precept_Ritual.ShouldShowGizmo))]
+    public static class Precept_Ritual_ShouldShowGizmo_Patch
+    {
+        [HarmonyPriority(Priority.First)]
+        public static bool Prefix(Precept_Ritual __instance, ref bool __result)
+        {
+            if (!TribalGatheringsMod.Active || !VfeRituals.IsVfeRitual(__instance.def))
+                return true;
+            __result = false;
+            return false;
+        }
+    }
+
+    // Adds the gathering commands to every gathering spot.
+    [HarmonyPatch(typeof(CompGatherSpot), nameof(CompGatherSpot.CompGetGizmosExtra))]
+    public static class CompGatherSpot_CompGetGizmosExtra_Patch
+    {
+        public static IEnumerable<Gizmo> Postfix(IEnumerable<Gizmo> gizmos, CompGatherSpot __instance)
+        {
+            foreach (Gizmo gizmo in gizmos)
+                yield return gizmo;
+            if (!TribalGatheringsMod.Active)
+                yield break;
+            foreach (Gizmo gizmo in GatheringCommands.For(__instance))
+                yield return gizmo;
+        }
+    }
+
+    // VFE Tribals registers ritual obligations for its advancement rituals when a game loads and
+    // after research. Without Ideology the game refuses them with an error.
+    [HarmonyPatch(typeof(VFETribals.GameComponent_Tribals), nameof(VFETribals.GameComponent_Tribals.TryRegisterAdvancementObligation))]
+    public static class GameComponent_Tribals_TryRegisterAdvancementObligation_Patch
+    {
+        public static bool Prefix() => !TribalGatheringsMod.Active;
+    }
+}

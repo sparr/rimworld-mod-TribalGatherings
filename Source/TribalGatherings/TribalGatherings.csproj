@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- net48 builds for 1.6, net10.0 for 1.7. -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>TribalGatherings</AssemblyName>
+    <RootNamespace>TribalGatherings</RootNamespace>
+    <Version>0.1.0</Version>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))=/_/</PathMap>
+    <HarmonyMod Condition="'$(HarmonyMod)' == '' And '$(RIMWORLD_WORKSHOP)' != ''">$(RIMWORLD_WORKSHOP)/2009463077</HarmonyMod>
+    <VfeTribalsMod Condition="'$(VfeTribalsMod)' == '' And '$(RIMWORLD_WORKSHOP)' != ''">$(RIMWORLD_WORKSHOP)/3079786283</VfeTribalsMod>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <RimWorldVersion>1.6</RimWorldVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <RimWorldVersion>1.7</RimWorldVersion>
+  </PropertyGroup>
+  <!-- A build goes to bin/<version>/, which play.sh and test.sh stage as a mod. Only a release
+       build (-p:ReleaseBuild=true) writes the committed 1.6/Assemblies and 1.7/Assemblies. -->
+  <PropertyGroup>
+    <OutputPath Condition="'$(ReleaseBuild)' == 'true'">..\..\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <OutputPath Condition="'$(ReleaseBuild)' != 'true'">bin\$(RimWorldVersion)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\$(TargetFramework)\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5021-unstable" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- Harmony comes from the Harmony mod, the build each game version loads. VFE Tribals ships
+       one assembly, in its 1.6 folder, which it also loads on 1.7. -->
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(HarmonyMod)/$(RimWorldVersion)/Assemblies/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="VFETribals">
+      <HintPath>$(VfeTribalsMod)/1.6/Assemblies/VFETribals.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="CheckMods" BeforeTargets="ResolveAssemblyReferences" Condition="'$(HarmonyMod)' == '' Or '$(VfeTribalsMod)' == ''">
+    <Error Text="Set RIMWORLD_WORKSHOP to Steam's steamapps/workshop/content/294100 (or HarmonyMod and VfeTribalsMod to those mods' folders)." />
+  </Target>
+</Project>

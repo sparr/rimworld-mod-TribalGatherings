@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+	<!-- Started from a gathering spot's command, never at random. Colonists attend whatever their schedule. -->
+	<GatheringDef>
+		<defName>TG_TribalGathering</defName>
+		<label>tribal gathering</label>
+		<randomSelectionWeight>0</randomSelectionWeight>
+		<respectTimetable>false</respectTimetable>
+		<duty>Party</duty>
+		<workerClass>TribalGatherings.GatheringWorker_TribalGathering</workerClass>
+		<letterTitle>Tribal gathering</letterTitle>
+		<letterText>{ORGANIZER_labelShort} is holding a tribal gathering.</letterText>
+		<calledOffMessage>The gathering has been called off.</calledOffMessage>
+		<finishedMessage>The gathering has finished.</finishedMessage>
+	</GatheringDef>
+
+	<!-- The organizer during the opening: go to the cell beside the gathering spot and socialize there. -->
+	<DutyDef>
+		<defName>TG_OpenGathering</defName>
+		<hook>HighPriority</hook>
+		<thinkNode Class="ThinkNode_Priority">
+			<subNodes>
+				<li Class="JobGiver_GotoTravelDestination">
+					<exactCell>true</exactCell>
+					<locomotionUrgency>Jog</locomotionUrgency>
+				</li>
+				<li Class="ThinkNode_ConditionalAtDutyLocation">
+					<subNodes>
+						<li Class="JobGiver_StandAndBeSociallyActive">
+							<ticksRange>350~750</ticksRange>
+						</li>
+						<li Class="JobGiver_Idle">
+							<ticks>50</ticks>
+						</li>
+					</subNodes>
+				</li>
+			</subNodes>
+		</thinkNode>
+	</DutyDef>
+
+</Defs>

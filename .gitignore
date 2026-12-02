@@ -1,0 +1,11 @@
+# Build output
+Source/**/bin/
+Source/**/obj/
+# Test output and play sessions
+Tests/out/
+# Paths on this machine for play.sh
+local.env
+# Written by the 1.7 uploader when it bakes an asset pack
+Assets.zip*
+# Python bytecode
+__pycache__/

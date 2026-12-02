@@ -52,6 +52,7 @@ What this approximates: VFE Tribals' outcome weights are fixed for the two bad o
 Effects:
 - Each attendee gets the outcome's memory, scaled by attendance as a party scales its memory.
 - Research: 2, 4, 8, or 12 points per attendee (the numbers in VFE Tribals' description), given to the startable Animal-level projects, or Neolithic ones when no Animal ones remain. The current project, if it is one of them, gets half; the rest is split among the others in random shares. Projects that complete get the usual research completion dialog (`ResearchManager.AddProgress`).
+- Visitors, with VFE Tribals' odds (`RitualOutcomeEffectWorker_TribalGathering.Apply`): half the time, a wild man joins, with a 25% chance on an encouraging outcome and 50% on an inspiring one; the other half, farm animals arrive, with a 10% chance on an uninspiring outcome, 25% on an encouraging one, and 50% on an inspiring one. VFE Tribals does both inside its ritual outcome worker, so they are copied rather than called. The wild man is a `VFET_Wildperson` of the player's faction, generated with Core's `PawnGenerator`, who walks in from the map edge. The farm animals come from Core's `FarmAnimalsWanderIn` incident. Each sends VFE Tribals' letter, and the farm animals letter is sent only if the incident ran.
 - A letter with the outcome, the quality level and its parts, and the research given.
 
 ## Outcome of an era advancement

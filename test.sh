@@ -14,7 +14,8 @@
 #                  press starts nothing
 #   early          the organizer killed during the opening calls it off with no outcome; killed
 #                  after it, the outcome comes, scaled for ending early
-#   multi          two spots' commands pressed in one click start one gathering
+#   multi          two spots' commands pressed in one click start one gathering; the wild man
+#                  and farm animals outcomes (they join, with VFE Tribals' letters)
 #   area           no organizer when the spot is outside every colonist's allowed area; one
 #                  colonist allowed there organizes it, and it is not called off
 #

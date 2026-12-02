@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
 	<TG_GatheringLabel>Tribal gathering</TG_GatheringLabel>
-	<TG_GatheringDesc>Gather the tribe here to brainstorm a way through the research projects. Every colonist is invited, and each attendee earns between 2 and 12 research points for the available projects, depending on how well it goes. Animal-level projects come first. More attendees, higher Intellectual skill, and a campfire make a good result more likely. Takes about 3 hours; once a day.</TG_GatheringDesc>
+	<TG_GatheringDesc>Gather the tribe here to brainstorm a way through the research projects. Every colonist is invited, and each attendee earns between 2 and 12 research points for the available projects, depending on how well it goes. Animal-level projects come first. More attendees, higher Intellectual skill, and a campfire make a good result more likely, and the better the result, the likelier a wild man or farm animals come. Takes about 3 hours; once a day.</TG_GatheringDesc>
 	<TG_AdvanceLabel>Advance to {0}</TG_AdvanceLabel>
 	<TG_AdvanceDesc>Gather the tribe here to advance to the {0} tech level. Every colonist is invited. Takes about 3 hours.\n\n{1}</TG_AdvanceDesc>
 	<TG_CooldownReason>Can hold another gathering in {0}.</TG_CooldownReason>

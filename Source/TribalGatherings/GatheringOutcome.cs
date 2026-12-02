@@ -12,6 +12,8 @@ namespace TribalGatherings
     {
         private static readonly string[] Outcomes = { "Ineffective", "Uninspiring", "Encouraging", "Inspiring" };
         private static readonly int[] PointsPerAttendee = { 2, 4, 8, 12 };
+        private static readonly float[] WildManChance = { 0f, 0f, 0.25f, 0.5f };
+        private static readonly float[] FarmAnimalsChance = { 0f, 0.1f, 0.25f, 0.5f };
         private static HashSet<ThingDef> fires;
 
         public static void AdvanceEra(LordJob_TribalGathering job, EraAdvancementDef era)
@@ -80,6 +82,7 @@ namespace TribalGatherings
 
         public static void Apply(LordJob_TribalGathering job, List<Pawn> attendees, Dictionary<Pawn, int> presence, float progress)
         {
+            Map map = job.Map;
             bool inspired = job.Organizer?.InspirationDef == InspirationDefOf.Inspired_Creativity;
             int level = Level(attendees, job.Target, out string parts);
             if (progress < 1f)
@@ -101,12 +104,47 @@ namespace TribalGatherings
             int points = PointsPerAttendee[outcome] * attendees.Count;
             int given = GiveResearch(points);
 
+            // VFE Tribals' odds (RitualOutcomeEffectWorker_TribalGathering.Apply): half the time a
+            // chance of a wild man, otherwise a chance of farm animals.
+            if (Rand.Bool)
+            {
+                if (Rand.Chance(WildManChance[outcome]))
+                    WildManJoins(map);
+            }
+            else if (Rand.Chance(FarmAnimalsChance[outcome]))
+                FarmAnimalsWanderIn(map);
+
             string outcomeLabel = ("TG_Outcome_" + Outcomes[outcome]).Translate();
             Find.LetterStack.ReceiveLetter(
                 "TG_OutcomeLetterLabel".Translate(outcomeLabel).CapitalizeFirst(),
                 "TG_OutcomeLetterText".Translate(outcomeLabel, attendees.Select(p => p.LabelShort).ToCommaList(useAnd: true), given, level, parts),
                 outcome >= 2 ? LetterDefOf.PositiveEvent : LetterDefOf.NeutralEvent,
                 new LookTargets(job.Target));
+        }
+
+        // VFE Tribals' wild man outcome: a VFET_Wildperson of the player's faction walks in from the
+        // map edge, with VFE Tribals' letter (RitualOutcomeEffectWorker_TribalGathering).
+        public static Pawn WildManJoins(Map map)
+        {
+            PawnKindDef kind = DefDatabase<PawnKindDef>.GetNamedSilentFail("VFET_Wildperson");
+            if (kind == null || !CellFinder.TryFindRandomEdgeCellWith(c => map.reachability.CanReachColony(c) && !c.Fogged(map), map, CellFinder.EdgeRoadChance_Neutral, out IntVec3 cell))
+                return null;
+            Pawn pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(kind, Faction.OfPlayer, PawnGenerationContext.NonPlayer,
+                forceGenerateNewPawn: true, colonistRelationChanceFactor: 20f));
+            GenSpawn.Spawn(pawn, cell, map);
+            Find.LetterStack.ReceiveLetter("VFET_WildmanLetterLabel".Translate(), "VFET_WildmanLetter".Translate(), LetterDefOf.PositiveEvent, new LookTargets(pawn));
+            return pawn;
+        }
+
+        // VFE Tribals' farm animals outcome: Core's FarmAnimalsWanderIn incident, with VFE Tribals'
+        // letter beside the incident's own.
+        public static bool FarmAnimalsWanderIn(Map map)
+        {
+            IncidentDef incident = IncidentDefOf.FarmAnimalsWanderIn;
+            if (!incident.Worker.TryExecute(StorytellerUtility.DefaultParmsNow(incident.category, map)))
+                return false;
+            Find.LetterStack.ReceiveLetter("VFET_AnimalsLetterLabel".Translate(), "VFET_AnimalsLetter".Translate(), LetterDefOf.PositiveEvent);
+            return true;
         }
 
         // A full memory for attending the whole gathering, less for part of it, as at a party.

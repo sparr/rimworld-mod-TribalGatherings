@@ -226,7 +226,8 @@ namespace TribalGatherings.GameTests
         }
 
         // Two spots selected: one click runs both spots' commands, the others in the group first
-        // (GizmoGridDrawer), and only one gathering starts.
+        // (GizmoGridDrawer), and only one gathering starts. Then VFE Tribals' wild man and farm
+        // animals outcomes.
         private static IEnumerator<Wait> Multi()
         {
             yield return Wait.Ticks(200);
@@ -247,6 +248,20 @@ namespace TribalGatherings.GameTests
             int outcomes = LettersSince(letters).Count(l => OutcomeLetterLabels.Contains(l.Label.ToString()));
             Check("one outcome letter", outcomes == 1, $"{outcomes}");
 
+            letters = Find.LetterStack.LettersListForReading.Count;
+            var man = (Pawn)AccessTools.Method(Type("TribalGatherings.GatheringOutcome"), "WildManJoins").Invoke(null, new object[] { map });
+            Check("a wild man joins the colony", man != null && man.Spawned && man.Faction == Faction.OfPlayer && man.kindDef.defName == "VFET_Wildperson",
+                man == null ? "none" : $"{man.kindDef.defName}, faction {man.Faction}, spawned {man.Spawned}");
+            Check("with VFE Tribals' letter", LettersSince(letters).Any(l => l.Label.ToString() == "VFET_WildmanLetterLabel".Translate().ToString()),
+                string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+
+            letters = Find.LetterStack.LettersListForReading.Count;
+            int animals = map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer).Count(p => p.RaceProps.Animal);
+            bool wandered = (bool)AccessTools.Method(Type("TribalGatherings.GatheringOutcome"), "FarmAnimalsWanderIn").Invoke(null, new object[] { map });
+            int animalsNow = map.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer).Count(p => p.RaceProps.Animal);
+            Check("farm animals join the colony", wandered && animalsNow > animals, $"{wandered}, {animals} -> {animalsNow} animals");
+            Check("with VFE Tribals' letter too", LettersSince(letters).Any(l => l.Label.ToString() == "VFET_AnimalsLetterLabel".Translate().ToString()),
+                string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
         }

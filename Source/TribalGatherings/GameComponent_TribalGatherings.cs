@@ -1,3 +1,4 @@
+using HarmonyLib;
 using RimWorld;
 using Verse;
 
@@ -91,6 +92,8 @@ namespace TribalGatherings
             }
             else
                 scheduledSpot = null;
+            // Auto Gathering's schedule refers to a ritual precept, so it is taken over first.
+            TakeOverAutoGathering();
             if (TribalGatheringsMod.Active)
                 VfeRituals.Remove();
         }
@@ -99,6 +102,29 @@ namespace TribalGatherings
         {
             if (TribalGatheringsMod.Active)
                 VfeRituals.Remove();
+        }
+
+        // Takes over VFE Tribals Auto Gathering's schedule, which names a ritual, and clears it there.
+        private void TakeOverAutoGathering()
+        {
+            if (!TribalGatheringsMod.Active)
+                return;
+            GameComponent other = Current.Game.components.Find(c => c.GetType().FullName == AutoGathering_GameComponentTick_Patch.ComponentType);
+            if (other == null)
+                return;
+            var fields = Traverse.Create(other);
+            TargetInfo target = fields.Field("scheduledTarget").GetValue<TargetInfo>();
+            int dayTick = fields.Field("scheduledLocalDayTick").GetValue<int>();
+            if (!target.HasThing || dayTick < 0)
+                return;
+            if (scheduledSpot == null && target.Thing.Spawned && target.Thing.TryGetComp<CompGatherSpot>() != null)
+            {
+                scheduledSpot = target.Thing;
+                scheduledDayTick = dayTick;
+                nextTick = NextAfter(Find.TickManager.TicksGame);
+                Messages.Message("TG_ScheduleTakenOver".Translate(ScheduledHour), scheduledSpot, MessageTypeDefOf.NeutralEvent, historical: false);
+            }
+            AccessTools.Method(other.GetType(), "ClearSchedule")?.Invoke(other, null);
         }
 
         public override void ExposeData()

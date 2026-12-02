@@ -70,4 +70,18 @@ namespace TribalGatherings
     {
         public static bool Prefix() => !TribalGatheringsMod.Active;
     }
+
+    // VFE Tribals Auto Gathering starts the ritual version on its schedule. This mod takes the
+    // schedule over (GameComponent_TribalGatherings.TakeOverAutoGathering), so its tick is stopped.
+    [HarmonyPatch]
+    public static class AutoGathering_GameComponentTick_Patch
+    {
+        public const string ComponentType = "VFE_Tribals_Auto_Gathering.AutoTribalGatheringGameComponent";
+
+        public static bool Prepare() => AccessTools.TypeByName(ComponentType) != null;
+
+        public static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(AccessTools.TypeByName(ComponentType), nameof(GameComponent.GameComponentTick));
+
+        public static bool Prefix() => !TribalGatheringsMod.Active;
+    }
 }

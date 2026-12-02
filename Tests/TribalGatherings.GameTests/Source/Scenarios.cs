@@ -37,6 +37,7 @@ namespace TribalGatherings.GameTests
                 case "area": return AllowedArea();
                 case "rightclick": return RightClickDisabled();
                 case "schedule": return Schedule();
+                case "schedule-auto": return ScheduleAuto();
                 case "reload": return Reload();
                 case "save-without": return SaveWithout();
                 case "load-into": return LoadInto();
@@ -461,6 +462,36 @@ namespace TribalGatherings.GameTests
             spot.Destroy();
             yield return new Wait("the schedule to end without its spot", () => Mine.Field("scheduledSpot").GetValue<Thing>() == null, 300);
             Check("the schedule ends when the spot is gone", true);
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        // VFE Tribals Auto Gathering's schedule, from a game saved with it, is taken over.
+        private static IEnumerator<Wait> ScheduleAuto()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            GameComponent auto = Component("AutoTribalGatheringGameComponent");
+            Check("Auto Gathering is loaded", auto != null);
+            if (auto == null) yield break;
+            int errors = LogSeen.Count;
+            // As in a game saved with VFE's rituals: put them back, with the schedule naming one.
+            PlantVfeRituals();
+            Precept_Ritual planted = Faction.OfPlayer.ideos.PrimaryIdeo.PreceptsListForReading.OfType<Precept_Ritual>().FirstOrDefault(p => p.def.defName == "VFET_TribalGathering");
+            var t = Traverse.Create(auto);
+            t.Field("scheduledRitual").SetValue(planted);
+            t.Field("scheduledTarget").SetValue(new TargetInfo(spot));
+            t.Field("scheduledLocalDayTick").SetValue((GenLocalDate.DayTick(CurMap) + 2500) % GenDate.TicksPerDay);
+            Component("GameComponent_TribalGatherings").LoadedGame();
+            Check("taken over", IsScheduled(spot));
+            Check("Auto Gathering's schedule is cleared", t.Field("scheduledRitual").GetValue() == null && !t.Field("scheduledTarget").GetValue<TargetInfo>().HasThing,
+                $"ritual {t.Field("scheduledRitual").GetValue() != null}, day tick {t.Field("scheduledLocalDayTick").GetValue<int>()}");
+            Check("VFE ritual precepts removed", VfeRituals == 0, $"{VfeRituals}");
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            yield return new Wait("the taken-over gathering to start", () => Gathering != null, 2500 + 600);
+            Check("it starts at Auto Gathering's time", true);
+            yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
+            Check("an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())));
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
         }

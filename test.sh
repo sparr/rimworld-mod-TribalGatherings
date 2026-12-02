@@ -24,6 +24,7 @@
 #   schedule       the right-click daily schedule: starting by itself, a skipped day (a load
 #                  during its retries keeps them), stopping, and ending past Neolithic or
 #                  without its spot
+#   schedule-auto  with VFE Tribals Auto Gathering: its schedule is taken over
 #   reload         VFE's ritual precepts, as in an old save, removed on load and not back after
 #   add            a VFE Tribals game saved without this mod, then loaded with it
 #
@@ -47,7 +48,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area rightclick schedule reload add)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area rightclick schedule schedule-auto reload add)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -59,6 +60,7 @@ BASE=(
 	"oskarpotocki.vanillafactionsexpanded.core=$W/2023507013"
 	"oskarpotocki.vfe.tribals=$W/3079786283"
 )
+AUTO="sk.tribalsautogathering=$W/3781460271"
 MOD="sparr.tribalgatherings=$TG_BUILD"
 
 # The harness's scenarios for each test, in the launches below.
@@ -68,11 +70,12 @@ steps() {
 	*) echo "$1" ;;
 	esac
 }
-# The launches, in order: a name, the mods after BASE (mod or none), and the scenarios
+# The launches, in order: a name, the mods after BASE (mod, auto, or none), and the scenarios
 # each can run. A save is made in an earlier launch than the one that loads it.
 LAUNCHES=(
 	"without:none:save-without"
 	"with:mod:gathering solo prioritized advance early multi area rightclick schedule reload load-into"
+	"auto:auto:schedule-auto"
 )
 
 for t in "${TESTS[@]}"; do
@@ -89,13 +92,14 @@ fi
 
 trap rw_cleanup EXIT
 
-# launch <copy> <run dir> <name> <mods: mod|none> <scenario>...
+# launch <copy> <run dir> <name> <mods: mod|auto|none> <scenario>...
 launch() {
 	local copy=$1 run=$2 name=$3 with=$4 status=0 try; shift 4
 	local list mods=("${BASE[@]}")
 	list=$(IFS=,; echo "$*")
 	case $with in
 	mod) mods+=("$MOD") ;;
+	auto) mods+=("$AUTO" "$MOD") ;;
 	esac
 	mods+=("sparr.tribalgatherings.gametests=$GAMETESTS")
 	rw_prepare "$copy" "$run" "${mods[@]}"

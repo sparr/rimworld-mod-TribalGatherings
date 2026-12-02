@@ -12,6 +12,7 @@ VFE Tribals' tribal gathering and its era advancements are rituals, and the ritu
 
 ## Other mods
 
+- **VFE Tribals Auto Gathering**: its daily schedule is taken over.
 - **Ideology**: with it active, this mod does nothing and VFE Tribals' rituals are used.
 
 Requires Harmony and Vanilla Factions Expanded - Tribals. Supports RimWorld 1.6 and 1.7. VFE Tribals lists Ideology as a required mod, so the mod list warns that it is missing; with this mod, that warning can be ignored.

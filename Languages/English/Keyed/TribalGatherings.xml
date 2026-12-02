@@ -35,4 +35,5 @@
 	<TG_ScheduleCancelled>The daily tribal gathering has been stopped: its gathering spot is gone or inactive.</TG_ScheduleCancelled>
 	<TG_ScheduleCancelledTech>The daily tribal gathering has been stopped: the tribe has moved past the neolithic era.</TG_ScheduleCancelledTech>
 	<TG_ScheduleSkipped>Today's tribal gathering was skipped: {0}</TG_ScheduleSkipped>
+	<TG_ScheduleTakenOver>The daily tribal gathering from VFE Tribals Auto Gathering now starts here every day at {0}h.</TG_ScheduleTakenOver>
 </LanguageData>

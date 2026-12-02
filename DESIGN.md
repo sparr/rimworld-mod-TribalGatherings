@@ -35,6 +35,8 @@ VFE Tribals Auto Gathering (`sk.tribalsautogathering`) lets a right-click on the
 
 Auto Gathering's own settings (leaving out slaves, pawns needing medical rest, and pawns with forced jobs) have no counterpart: attendance is voluntary, as at a party.
 
+When Auto Gathering is loaded, its game component's tick is stopped, so an old schedule can't start the ritual. On loading a game, its schedule (spot and time of day) is taken over, if this mod has none, and cleared there, before VFE's ritual precepts, which it refers to, are removed.
+
 ## Running it
 
 `LordJob_TribalGathering` derives from Core's `LordJob_Joinable_Gathering`. It lasts 7,500 ticks, as the rituals do, in two toils, in the shape of a marriage ceremony:

@@ -13,7 +13,18 @@
 	<TG_LordReport>Attending a tribal gathering</TG_LordReport>
 	<TG_Started>{ORGANIZER_labelShort} has called the tribe together: {GATHERING}.</TG_Started>
 	<TG_OpeningOver>{0}: the introduction is over and the gathering is beginning.</TG_OpeningOver>
-	<TG_CalledOff>The {0} has been called off.</TG_CalledOff>
+	<TG_CalledOff>The {0} has been called off. Reason: {1}.</TG_CalledOff>
+	<TG_ReasonSpotGone>the gathering spot is gone</TG_ReasonSpotGone>
+	<TG_ReasonDanger>the colony is in serious danger</TG_ReasonDanger>
+	<TG_ReasonOther>it can no longer continue</TG_ReasonOther>
+	<TG_ReasonKilled>{0} was killed</TG_ReasonKilled>
+	<TG_ReasonOrganizerLeft>{0}, the organizer, left it</TG_ReasonOrganizerLeft>
+	<TG_ReasonOrganizerGone>{0}, the organizer, is gone</TG_ReasonOrganizerGone>
+	<TG_ReasonOrganizerDrafted>{0}, the organizer, was drafted</TG_ReasonOrganizerDrafted>
+	<TG_ReasonOrganizerDowned>{0}, the organizer, is downed</TG_ReasonOrganizerDowned>
+	<TG_ReasonOrganizerMentalState>{0}, the organizer, is in a mental state</TG_ReasonOrganizerMentalState>
+	<TG_ReasonOrganizerBleeding>{0}, the organizer, is losing blood</TG_ReasonOrganizerBleeding>
+	<TG_ReasonOrganizer>{0}, the organizer, can no longer continue</TG_ReasonOrganizer>
 	<TG_NobodyCame>Nobody attended the {0}.</TG_NobodyCame>
 
 	<TG_Outcome_Ineffective>ineffective</TG_Outcome_Ineffective>
@@ -27,6 +38,7 @@
 	<TG_QualityFire>+1 at a {0}</TG_QualityFire>
 	<TG_QualityInspired>+2 levels from the organizer's inspiration</TG_QualityInspired>
 	<TG_QualityProgress>x{1} for ending early, {0} of the way through</TG_QualityProgress>
+	<TG_QualityProgressReason>x{1} for ending early ({2}), {0} of the way through</TG_QualityProgressReason>
 	<TG_ScheduleDescOff>Right-click to hold it here every day at this hour.</TG_ScheduleDescOff>
 	<TG_ScheduleDescOn>Held here every day at {0}h. Right-click to stop.</TG_ScheduleDescOn>
 	<TG_ScheduleStart>Hold here every day at {0}h</TG_ScheduleStart>

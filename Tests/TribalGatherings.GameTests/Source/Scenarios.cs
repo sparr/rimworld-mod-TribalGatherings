@@ -239,7 +239,7 @@ namespace TribalGatherings.GameTests
         }
 
         // Ending early, as VFE Tribals' rituals do: during the opening it is called off with no
-        // outcome; after it, the outcome comes, scaled by the share that ran.
+        // outcome; after it, the outcome comes, scaled by the share that ran. Each says why.
         private static IEnumerator<Wait> EndedEarly()
         {
             yield return Wait.Ticks(200);
@@ -253,10 +253,14 @@ namespace TribalGatherings.GameTests
             Lord lord = Gathering;
             yield return Wait.Ticks(300);
             Pawn organizer = ((LordJob_Joinable_Gathering)lord.LordJob).Organizer;
-            organizer.Kill(null);
+            organizer.drafter.Drafted = true;
             yield return new Wait("the gathering to be called off", () => Gathering == null, 300);
             List<Letter> got = LettersSince(letters);
             Check("during the opening: no outcome", !got.Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())), string.Join(", ", got.Select(l => l.Label.ToString())));
+            string reason = Traverse.Create(lord.LordJob).Field("endReason").GetValue<string>();
+            string want = "TG_ReasonOrganizerDrafted".Translate(organizer.LabelShort).ToString();
+            Check("the reason: the organizer was drafted", reason == want, reason ?? "none");
+            organizer.drafter.Drafted = false;
 
             Mine.Field("lastGatheringTick").SetValue(-GenDate.TicksPerDay * 2);
             command = Command(spot, GatheringLabel);
@@ -276,6 +280,8 @@ namespace TribalGatherings.GameTests
             Info("letter: " + text);
             Check("after the opening: an outcome", outcome != null, string.Join(", ", got.Select(l => l.Label.ToString())));
             Check("scaled for ending early", text.Contains("for ending early"), text);
+            want = "TG_ReasonKilled".Translate(organizer.LabelShort).ToString();
+            Check("the letter gives the reason: the organizer was killed", text.Contains("(" + want + ")"), text);
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
         }

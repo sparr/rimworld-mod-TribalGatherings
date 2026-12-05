@@ -60,7 +60,7 @@ namespace TribalGatherings
             return 3;
         }
 
-        public static void Apply(LordJob_TribalGathering job, List<Pawn> attendees, Dictionary<Pawn, int> presence, float progress)
+        public static void Apply(LordJob_TribalGathering job, List<Pawn> attendees, Dictionary<Pawn, int> presence, float progress, string reason = null)
         {
             Map map = job.Map;
             bool inspired = job.Organizer?.InspirationDef == InspirationDefOf.Inspired_Creativity;
@@ -69,7 +69,9 @@ namespace TribalGatherings
             {
                 float factor = ProgressFactor(progress);
                 level = Mathf.RoundToInt(level * factor);
-                parts += ", " + "TG_QualityProgress".Translate(progress.ToStringPercent(), factor.ToStringPercent());
+                parts += ", " + (reason == null
+                    ? "TG_QualityProgress".Translate(progress.ToStringPercent(), factor.ToStringPercent())
+                    : "TG_QualityProgressReason".Translate(progress.ToStringPercent(), factor.ToStringPercent(), reason));
             }
             // The roll adds the inspiration's levels itself.
             if (inspired)

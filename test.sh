@@ -13,8 +13,8 @@
 #   advance        Advance to neolithic: disabled until the research is done, VFE Tribals'
 #                  description, then the tech level, cornerstone point, and letter; a second
 #                  press starts nothing
-#   early          the organizer killed during the opening calls it off with no outcome; killed
-#                  after it, the outcome comes, scaled for ending early
+#   early          the organizer drafted during the opening calls it off with no outcome; killed
+#                  after it, the outcome comes, scaled for ending early; each gives the reason
 #   multi          two spots' commands pressed in one click start one gathering; the wild man
 #                  and farm animals outcomes (they join, with VFE Tribals' letters)
 #   area           no organizer when the spot is outside every colonist's allowed area; one

@@ -77,22 +77,50 @@ namespace TribalGatherings
             // RitualFinished): ending during the opening calls it off, and ending later finishes it
             // with the share of it that ran.
             var calledOff = new Transition(opening, end);
-            AddCallOffTriggers(calledOff);
-            calledOff.AddPreAction(new TransitionAction_Message("TG_CalledOff".Translate(Label), MessageTypeDefOf.NegativeEvent, new TargetInfo(spot, Map)));
+            calledOff.AddTrigger(new Trigger_TribalCallOff(this));
+            calledOff.AddPreAction(new TransitionAction_Custom(() => Messages.Message(
+                "TG_CalledOff".Translate(Label, endReason.CapitalizeFirst()), new TargetInfo(spot, Map), MessageTypeDefOf.NegativeEvent)));
             graph.AddTransition(calledOff);
 
             var endedEarly = new Transition(party, end);
-            AddCallOffTriggers(endedEarly);
-            endedEarly.AddPreAction(new TransitionAction_Custom(() => Finish(Progress)));
+            endedEarly.AddTrigger(new Trigger_TribalCallOff(this));
+            endedEarly.AddPreAction(new TransitionAction_Custom(() => Finish(Progress, endReason)));
             graph.AddTransition(endedEarly);
             return graph;
         }
 
-        private void AddCallOffTriggers(Transition transition)
+        // Why the gathering is ending early, set by Trigger_TribalCallOff for the message or letter.
+        public string endReason;
+
+        // Why ShouldBeCalledOff holds, or null.
+        public string CallOffReason()
         {
-            transition.AddTrigger(new Trigger_TickCondition(ShouldBeCalledOff));
-            transition.AddTrigger(new Trigger_PawnKilled());
-            transition.AddTrigger(new Trigger_PawnLost(PawnLostCondition.LeftVoluntarily, organizer));
+            if (target == null || !target.Spawned)
+                return "TG_ReasonSpotGone".Translate();
+            if (organizer != null && !GatheringsUtility.PawnCanStartOrContinueGathering(organizer))
+                return OrganizerReason(organizer);
+            if (!GatheringsUtility.AcceptableGameConditionsToContinueGathering(Map))
+                return "TG_ReasonDanger".Translate();
+            return ShouldBeCalledOff() ? "TG_ReasonOther".Translate().ToString() : null;
+        }
+
+        // The common causes of GatheringsUtility.PawnCanStartOrContinueGathering failing.
+        private static string OrganizerReason(Pawn p)
+        {
+            string key;
+            if (!p.Spawned)
+                key = "TG_ReasonOrganizerGone";
+            else if (p.Drafted)
+                key = "TG_ReasonOrganizerDrafted";
+            else if (p.Downed)
+                key = "TG_ReasonOrganizerDowned";
+            else if (p.InMentalState)
+                key = "TG_ReasonOrganizerMentalState";
+            else if (p.health.hediffSet.BleedRateTotal > 0.3f || (p.health.hediffSet.GetFirstHediffOfDef(HediffDefOf.BloodLoss)?.Severity ?? 0f) > 0.2f)
+                key = "TG_ReasonOrganizerBleeding";
+            else
+                key = "TG_ReasonOrganizer";
+            return key.Translate(p.LabelShort);
         }
 
         // The share of the duration that has passed.
@@ -146,7 +174,7 @@ namespace TribalGatherings
             return presence;
         }
 
-        private void Finish(float progress)
+        private void Finish(float progress, string reason = null)
         {
             Dictionary<Pawn, int> presence = Presence();
             List<Pawn> attendees = presence.Keys.Where(p => !p.Dead).ToList();
@@ -158,7 +186,7 @@ namespace TribalGatherings
             if (era != null)
                 GatheringOutcome.AdvanceEra(this, era);
             else
-                GatheringOutcome.Apply(this, attendees, presence, progress);
+                GatheringOutcome.Apply(this, attendees, presence, progress, reason);
         }
 
         public override void ExposeData()
@@ -167,6 +195,37 @@ namespace TribalGatherings
             Scribe_References.Look(ref target, "target");
             Scribe_Defs.Look(ref era, "era");
             Scribe_Values.Look(ref startTick, "startTick", -1);
+        }
+    }
+
+    // The conditions that end a gathering early, as a party's (LordJob_Joinable_Party): those of
+    // ShouldBeCalledOff, a participant killed (Trigger_PawnKilled), and the organizer leaving
+    // (Trigger_PawnLost). Records which one on the lord job.
+    public class Trigger_TribalCallOff : Trigger
+    {
+        private readonly LordJob_TribalGathering job;
+
+        public Trigger_TribalCallOff(LordJob_TribalGathering job)
+        {
+            this.job = job;
+        }
+
+        public override bool ActivateOn(Lord lord, TriggerSignal signal)
+        {
+            string reason = null;
+            if (signal.type == TriggerSignalType.Tick)
+                reason = job.CallOffReason();
+            else if (signal.type == TriggerSignalType.PawnLost)
+            {
+                if ((signal.condition == PawnLostCondition.Killed || signal.condition == PawnLostCondition.Incapped) && signal.Pawn.Dead)
+                    reason = "TG_ReasonKilled".Translate(signal.Pawn.LabelShort);
+                else if (signal.condition == PawnLostCondition.LeftVoluntarily && signal.Pawn == job.Organizer)
+                    reason = "TG_ReasonOrganizerLeft".Translate(signal.Pawn.LabelShort);
+            }
+            if (reason == null)
+                return false;
+            job.endReason = reason;
+            return true;
         }
     }
 

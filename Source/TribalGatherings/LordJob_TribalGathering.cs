@@ -13,7 +13,7 @@ namespace TribalGatherings
     // gathering spot, then a party. Every colonist is invited and joins voluntarily.
     public class LordJob_TribalGathering : LordJob_Joinable_Gathering
     {
-        public const int Duration = 7500;
+        public const int DefaultDuration = 7500;
         public const float OpeningShare = 0.2f;
 
         private Thing target;
@@ -28,8 +28,17 @@ namespace TribalGatherings
         {
             this.target = target;
             this.era = era;
-            durationTicks = Duration;
+            durationTicks = DurationFor(era);
             startTick = Find.TickManager.TicksGame;
+        }
+
+        // The duration of VFE Tribals' ritual version, from its behavior def (7500 ticks), which
+        // Progression: Core's faster gatherings setting halves for the tribal gathering.
+        public static int DurationFor(EraAdvancementDef era)
+        {
+            string name = era == null ? "VFET_TribalGathering_Behaviour" : "VFET_AdvanceTo" + era.newTechLevel + "_Behaviour";
+            RitualBehaviorDef behavior = DefDatabase<RitualBehaviorDef>.GetNamedSilentFail(name);
+            return behavior != null ? System.Math.Max(1, behavior.durationTicks.RandomInRange) : DefaultDuration;
         }
 
         public Thing Target => target;

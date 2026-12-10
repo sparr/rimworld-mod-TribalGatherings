@@ -39,6 +39,7 @@ namespace TribalGatherings.GameTests
                 case "early": return EndedEarly();
                 case "multi": return Multi();
                 case "joiner": return Joiner();
+                case "faster": return Faster();
                 case "dialog": return ResearchDialog();
                 case "area": return AllowedArea();
                 case "rightclick": return RightClickDisabled();
@@ -438,6 +439,65 @@ namespace TribalGatherings.GameTests
                 setting.SetValue(null, oldSetting);
                 Dialog_MessageBox left = Prompt();
                 if (left != null) Find.WindowStack.TryRemove(left, doCloseSound: false);
+            }
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        // With Progression: Core, its faster gatherings setting (on by default) halves VFE Tribals'
+        // ritual duration and cooldown defs, which a gathering reads; era advancements keep theirs.
+        // Turned off in its settings (WriteSettings reapplies it), both are back to VFE's.
+        private static IEnumerator<Wait> Faster()
+        {
+            yield return Wait.Ticks(200);
+            Thing spot = Setup(TechLevel.Neolithic);
+            int errors = LogSeen.Count;
+            Check("Progression: Core is loaded", ProgressionLoaded);
+            if (!ProgressionLoaded) yield break;
+            var setting = AccessTools.Field(Type("ProgressionCore.ProgressionCoreSettings"), "fasterTribalGatherings");
+            var apply = AccessTools.Method(Type("ProgressionCore.TribalGatheringTuning"), "Apply");
+            var durationFor = AccessTools.Method(Type("TribalGatherings.LordJob_TribalGathering"), "DurationFor");
+            var cooldown = AccessTools.Property(Type("TribalGatherings.GameComponent_TribalGatherings"), "Cooldown");
+            Def era = GenDefDatabase.GetAllDefsInDatabaseForDef(Type("VFETribals.EraAdvancementDef"))
+                .FirstOrDefault(d => Traverse.Create(d).Field("newTechLevel").GetValue<TechLevel>() == TechLevel.Neolithic);
+            int Duration(Def e) => (int)durationFor.Invoke(null, new object[] { e });
+            int Cooldown() => (int)cooldown.GetValue(null);
+            bool oldSetting = (bool)setting.GetValue(null);
+            Check("the setting is on by default", oldSetting);
+            try
+            {
+                setting.SetValue(null, true);
+                apply.Invoke(null, null);
+                Check("on: half the duration and cooldown", Duration(null) == 3750 && Cooldown() == 30000, $"{Duration(null)}, {Cooldown()}");
+                Check("on: an era advancement keeps its duration", era != null && Duration(era) == 7500, $"{era?.defName}: {(era == null ? 0 : Duration(era))}");
+
+                Command_Action command = Command(spot, GatheringLabel);
+                Check("tribal gathering command is enabled", command != null && !command.Disabled, Describe(command));
+                if (command == null || command.Disabled) yield break;
+                int letters = Find.LetterStack.LettersListForReading.Count;
+                command.action();
+                Lord lord = Gathering;
+                int duration = lord == null ? 0 : ((LordJob_Joinable_Gathering)lord.LordJob).DurationTicks;
+                int left = Mine.Property<int>("CooldownLeft").Value;
+                Check("on: the gathering lasts half as long", duration == 3750, $"{duration}");
+                Check("on: the cooldown is half a day", left > 0 && left <= 30000, $"{left}");
+                int start = Find.TickManager.TicksGame;
+                yield return new Wait("the gathering to end", () => Gathering == null, GatheringTimeout);
+                int took = Find.TickManager.TicksGame - start;
+                Check("on: it ends after half the time", took >= 3700 && took <= 3800, $"{took} ticks");
+                Check("on: an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())),
+                    string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+
+                setting.SetValue(null, false);
+                apply.Invoke(null, null);
+                Check("off: VFE Tribals' duration and cooldown", Duration(null) == 7500 && Cooldown() == 60000, $"{Duration(null)}, {Cooldown()}");
+                left = Mine.Property<int>("CooldownLeft").Value;
+                Check("off: the last gathering's cooldown is a day again", left > 30000 && left <= 60000, $"{left}");
+            }
+            finally
+            {
+                setting.SetValue(null, oldSetting);
+                apply.Invoke(null, null);
             }
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));

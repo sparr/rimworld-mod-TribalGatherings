@@ -14,7 +14,7 @@ VFE Tribals' tribal gathering and its era advancements are rituals, and the ritu
 
 ## Other mods
 
-- **Progression: Core**: its settings for the share of an era's research needed to advance and for giving a gathering's research to the selected project apply, its prompt before a wild person joins from a gathering appears, and the fires it adds to the campfire bonus (Medieval Overhaul's pyres and hearth, ReBuild: Doors and Corners' fireplaces, and VFE Medieval 2's hearths) count.
+- **Progression: Core**: its settings for the share of an era's research needed to advance and for giving a gathering's research to the selected project apply, its faster gatherings setting halves a tribal gathering's length and cooldown, its prompt before a wild person joins from a gathering appears, and the fires it adds to the campfire bonus (Medieval Overhaul's pyres and hearth, ReBuild: Doors and Corners' fireplaces, and VFE Medieval 2's hearths) count.
 - **VFE Tribals Auto Gathering**: its daily schedule is taken over.
 - **Ideology**: with it active, this mod does nothing and VFE Tribals' rituals are used.
 

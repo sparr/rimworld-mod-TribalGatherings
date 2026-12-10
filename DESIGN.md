@@ -18,7 +18,7 @@ Only when Ideology is not active (`ModsConfig.IdeologyActive` is false). With Id
 
 Every active gathering spot (`CompGatherSpot`: party spots, campfires, and anything else with the comp) gets up to two commands, added by a postfix on `CompGatherSpot.CompGetGizmosExtra`:
 
-- **Tribal gathering**, while the player faction's tech level is Neolithic or lower. One per day (60,000 ticks), like the ritual's cooldown.
+- **Tribal gathering**, while the player faction's tech level is Neolithic or lower. One per day (60,000 ticks), the ritual's cooldown, read from VFE Tribals' `VFET_TribalGathering` ability group def.
 - **Advance to <era>**, when VFE Tribals has an `EraAdvancementDef` for the next tech level. Disabled, with the reason, while a project at the current tech level that needs no techprints can still be started, as for VFE Tribals' advancement rituals. With Progression: Core, its setting for the share of those projects that must be finished applies instead (see Compatibility). Its description ends with VFE Tribals' text for the advancement ritual, from its outcome def (`VFET_AdvanceTo<level>_Outcome`); the era's own description is the text of the letter sent after advancing.
 
 Both are disabled while another gathering or ritual is running on the map (and Advance while another advancement is running on any map), while the map is in danger, or when no colonist can organize. There is no dialog. Pressing a command checks these again, because with several spots selected the game runs every selected spot's command: the first one starts, and the rest are stopped by the running gathering or the cooldown. An advancement also does nothing if the tribe has already reached its era.
@@ -39,7 +39,7 @@ When Auto Gathering is loaded, its game component's tick is stopped, so an old s
 
 ## Running it
 
-`LordJob_TribalGathering` derives from Core's `LordJob_Joinable_Gathering`. It lasts 7,500 ticks, as the rituals do, in two toils, in the shape of a marriage ceremony:
+`LordJob_TribalGathering` derives from Core's `LordJob_Joinable_Gathering`. It lasts as long as its VFE Tribals ritual, read from that ritual's behavior def (`VFET_TribalGathering_Behaviour`, or `VFET_AdvanceTo<level>_Behaviour` for an era; all 7,500 ticks), in two toils, in the shape of a marriage ceremony:
 
 1. **Opening** (the first 20%): the organizer stands beside the gathering spot (in the ring of cells around it) and socializes (a duty made of Core job givers: go to the cell, then `JobGiver_StandAndBeSociallyActive`). Everyone else watches the spot with Core's `Spectate` duty, whose cells are chosen with `SpectatorCellFinder`, as at a wedding.
 2. **Gathering** (the rest): Core's `LordToil_Party`, with the `Party` duty: talking, eating, recreation, and joy, in the gathering area.
@@ -78,15 +78,16 @@ No roll. If anyone attended, the faction advances to the era's tech level and ga
 
 ## Compatibility
 
-Progression: Core (`ferny.progressioncore`) changes VFE Tribals' ritual versions with transpilers on its ritual classes, which this mod's gatherings do not use. When it is loaded, two of its settings are read by reflection from `ProgressionCore.ProgressionCoreSettings`, and a third is followed by calling its own code:
+Progression: Core (`ferny.progressioncore`) changes VFE Tribals' ritual versions with transpilers on its ritual classes, which this mod's gatherings do not use. When it is loaded, two of its settings are read by reflection from `ProgressionCore.ProgressionCoreSettings`, a third is followed by calling its own code, and a fourth through the defs it changes:
 - `researchComplectionPercent` (default 100%): the share of the current tech level's projects, without techprints, that must be finished before advancing, when some can still be started.
 - `allPointsToSelectedProject` (default on): see the research effect above.
+- `fasterTribalGatherings` (default on): Progression halves `VFET_TribalGathering_Behaviour`'s duration and the `VFET_TribalGathering` ability group's cooldown in the def database, at startup and when its settings are saved. The tribal gathering reads both defs, so it lasts 3,750 ticks with a half-day cooldown. Era advancements keep their duration, as Progression's do. A gathering keeps the duration it started with, and the cooldown left after the last gathering follows the current setting.
 - `promptForGatheringJoiners` (default on): a wild man from a gathering asks to join first. Progression replaces the ritual's `GenSpawn.Spawn` of the wild man with `ProgressionCore.GatheringJoinerPrompt.SpawnJoiner`, and this mod calls that same method, by reflection, where it would spawn him. With the setting on, it opens Progression's prompt and drops VFE Tribals' letter, which this mod sends right after; accepting spawns him and sends that letter, rejecting discards him (`PawnDiscardDecideMode.Discard`). With the setting off, it spawns him at once.
 
 Its "ready to advance" letter does not involve rituals and works as it does without this mod.
 
 ## Not covered
 
-- Progression: Core's `fasterTribalGatherings` (half the duration and cooldown) and `gatheringGrowthPoints` (growth points for children, with Biotech) are not followed.
+- Progression: Core's `gatheringGrowthPoints` (growth points for children, with Biotech) is not followed.
 - Ritual mods (RitualFilter, Do The Rituals Yourselves, Ritual Size Attenuation) do not affect these gatherings.
 - The organizer's "sharing ideas" interaction and the ritual's speech are not reproduced; the organizer socializes instead.

@@ -8,12 +8,13 @@ namespace TribalGatherings
     // time of day at which a tribal gathering starts by itself.
     public class GameComponent_TribalGatherings : GameComponent
     {
-        public const int Cooldown = GenDate.TicksPerDay;
+        // Before any gathering: far enough back for any cooldown.
+        private const int NeverTick = -10 * GenDate.TicksPerYear;
         // How long after the scheduled time a blocked gathering is still tried.
         public const int RetryTicks = GenDate.TicksPerHour;
         private const int CheckInterval = 60;
 
-        public int lastGatheringTick = -Cooldown;
+        public int lastGatheringTick = NeverTick;
         private Thing scheduledSpot;
         private int scheduledDayTick = -1;
         private int nextTick = -1;
@@ -21,6 +22,10 @@ namespace TribalGatherings
         public GameComponent_TribalGatherings(Game game) { }
 
         public static GameComponent_TribalGatherings Get() => Current.Game.GetComponent<GameComponent_TribalGatherings>();
+
+        // VFE Tribals' cooldown for its ritual version (a day), read from its ability group def,
+        // which Progression: Core's faster gatherings setting halves.
+        public static int Cooldown => DefDatabase<AbilityGroupDef>.GetNamedSilentFail("VFET_TribalGathering")?.cooldownTicks ?? GenDate.TicksPerDay;
 
         public int CooldownLeft => lastGatheringTick + Cooldown - Find.TickManager.TicksGame;
 
@@ -129,7 +134,7 @@ namespace TribalGatherings
 
         public override void ExposeData()
         {
-            Scribe_Values.Look(ref lastGatheringTick, "lastGatheringTick", -Cooldown);
+            Scribe_Values.Look(ref lastGatheringTick, "lastGatheringTick", NeverTick);
             Scribe_References.Look(ref scheduledSpot, "scheduledSpot");
             Scribe_Values.Look(ref scheduledDayTick, "scheduledDayTick", -1);
             Scribe_Values.Look(ref nextTick, "nextTick", -1);

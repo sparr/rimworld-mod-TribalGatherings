@@ -22,6 +22,8 @@
 #   joiner         with Progression: Core, its prompt before a wild man joins: accepted, he
 #                  joins with VFE Tribals' letter; rejected, he is discarded; with its
 #                  setting off, he joins at once
+#   faster         with Progression: Core, its faster gatherings setting: half the duration and
+#                  cooldown, era advancements unchanged, and VFE Tribals' values with it off
 #   area           no organizer when the spot is outside every colonist's allowed area; one
 #                  colonist allowed there organizes it, and it is not called off
 #   rightclick     a real right-click (xdotool) on the disabled command opens the schedule menu;
@@ -56,7 +58,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized dialog advance early multi joiner area rightclick schedule schedule-auto reload add remove remove-busy)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized dialog advance early multi joiner faster area rightclick schedule schedule-auto reload add remove remove-busy)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -88,7 +90,7 @@ LAUNCHES=(
 	"with:mod:gathering solo prioritized dialog advance early multi area rightclick schedule reload load-into save-with-idle save-with"
 	"removed:none:load-without load-without-busy"
 	"auto:auto:schedule-auto"
-	"progression:progression:joiner"
+	"progression:progression:joiner faster"
 )
 
 for t in "${TESTS[@]}"; do

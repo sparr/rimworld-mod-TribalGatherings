@@ -38,6 +38,7 @@ namespace TribalGatherings.GameTests
                 case "advance": return Advance();
                 case "early": return EndedEarly();
                 case "multi": return Multi();
+                case "joiner": return Joiner();
                 case "dialog": return ResearchDialog();
                 case "area": return AllowedArea();
                 case "rightclick": return RightClickDisabled();
@@ -368,6 +369,76 @@ namespace TribalGatherings.GameTests
             Check("farm animals join the colony", wandered && animalsNow > animals, $"{wandered}, {animals} -> {animalsNow} animals");
             Check("with VFE Tribals' letter too", LettersSince(letters).Any(l => l.Label.ToString() == "VFET_AnimalsLetterLabel".Translate().ToString()),
                 string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
+        }
+
+        // With Progression: Core, its setting for it (on by default) asks before a wild man joins,
+        // as it does for VFE Tribals' ritual (GatheringJoinerPrompt): accepted, he walks in with VFE
+        // Tribals' letter; rejected, he is discarded. With the setting off, he joins at once.
+        private static IEnumerator<Wait> Joiner()
+        {
+            yield return Wait.Ticks(200);
+            Setup(TechLevel.Neolithic);
+            Map map = CurMap;
+            int errors = LogSeen.Count;
+            Check("Progression: Core is loaded", ProgressionLoaded);
+            if (!ProgressionLoaded) yield break;
+            var setting = AccessTools.Field(Type("ProgressionCore.ProgressionCoreSettings"), "promptForGatheringJoiners");
+            var join = AccessTools.Method(Type("TribalGatherings.GatheringOutcome"), "WildManJoins");
+            string wildLetter = "VFET_WildmanLetterLabel".Translate().ToString();
+            string title = "GatheringJoinerPromptTitle".Translate().ToString();
+            Dialog_MessageBox Prompt() => Find.WindowStack.Windows.OfType<Dialog_MessageBox>().FirstOrDefault(d => d.title == title);
+            bool oldSetting = (bool)setting.GetValue(null);
+            try
+            {
+                setting.SetValue(null, true);
+                foreach (bool accept in new[] { true, false })
+                {
+                    string step = accept ? "accepted" : "rejected";
+                    int letters = Find.LetterStack.LettersListForReading.Count;
+                    var man = (Pawn)join.Invoke(null, new object[] { map });
+                    Dialog_MessageBox prompt = Prompt();
+                    Check($"{step}: a prompt opens", prompt != null, man == null ? "no pawn" : $"spawned {man.Spawned}");
+                    Check($"{step}: he waits for it", man != null && !man.Spawned, man == null ? "no pawn" : $"spawned {man.Spawned}");
+                    Check($"{step}: no letter yet", !LettersSince(letters).Any(l => l.Label.ToString() == wildLetter),
+                        string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+                    if (prompt == null || man == null)
+                    {
+                        if (man != null && man.Spawned) man.Destroy();
+                        continue;
+                    }
+                    (accept ? prompt.buttonAAction : prompt.buttonBAction)();
+                    Find.WindowStack.TryRemove(prompt, doCloseSound: false);
+                    if (accept)
+                    {
+                        Check("accepted: he joins the colony", man.Spawned && man.Map == map && man.Faction == Faction.OfPlayer, $"spawned {man.Spawned}, faction {man.Faction}");
+                        Check("accepted: with VFE Tribals' letter", LettersSince(letters).Count(l => l.Label.ToString() == wildLetter) == 1,
+                            string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+                    }
+                    else
+                    {
+                        Check("rejected: he is discarded", !man.Spawned && man.Discarded, $"spawned {man.Spawned}, discarded {man.Discarded}");
+                        Check("rejected: no letter", !LettersSince(letters).Any(l => l.Label.ToString() == wildLetter),
+                            string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
+                    }
+                }
+
+                setting.SetValue(null, false);
+                int before = Find.LetterStack.LettersListForReading.Count;
+                var direct = (Pawn)join.Invoke(null, new object[] { map });
+                Check("setting off: no prompt", Prompt() == null);
+                Check("setting off: he joins at once", direct != null && direct.Spawned && direct.Faction == Faction.OfPlayer,
+                    direct == null ? "none" : $"spawned {direct.Spawned}");
+                Check("setting off: with VFE Tribals' letter", LettersSince(before).Count(l => l.Label.ToString() == wildLetter) == 1,
+                    string.Join(", ", LettersSince(before).Select(l => l.Label.ToString())));
+            }
+            finally
+            {
+                setting.SetValue(null, oldSetting);
+                Dialog_MessageBox left = Prompt();
+                if (left != null) Find.WindowStack.TryRemove(left, doCloseSound: false);
+            }
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
         }

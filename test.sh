@@ -19,6 +19,9 @@
 #                  after it, the outcome comes, scaled for ending early; each gives the reason
 #   multi          two spots' commands pressed in one click start one gathering; the wild man
 #                  and farm animals outcomes (they join, with VFE Tribals' letters)
+#   joiner         with Progression: Core, its prompt before a wild man joins: accepted, he
+#                  joins with VFE Tribals' letter; rejected, he is discarded; with its
+#                  setting off, he joins at once
 #   area           no organizer when the spot is outside every colonist's allowed area; one
 #                  colonist allowed there organizes it, and it is not called off
 #   rightclick     a real right-click (xdotool) on the disabled command opens the schedule menu;
@@ -53,7 +56,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized dialog advance early multi area rightclick schedule schedule-auto reload add remove remove-busy)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized dialog advance early multi joiner area rightclick schedule schedule-auto reload add remove remove-busy)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -66,6 +69,7 @@ BASE=(
 	"oskarpotocki.vfe.tribals=$W/3079786283"
 )
 AUTO="sk.tribalsautogathering=$W/3781460271"
+PROGRESSION="ferny.progressioncore=$W/3301868772"
 MOD="sparr.tribalgatherings=$TG_BUILD"
 
 # The harness's scenarios for each test, in the launches below.
@@ -77,13 +81,14 @@ steps() {
 	*) echo "$1" ;;
 	esac
 }
-# The launches, in order: a name, the mods after BASE (mod, auto, or none), and the scenarios
-# each can run. A save is made in an earlier launch than the one that loads it.
+# The launches, in order: a name, the mods after BASE (mod, auto, progression, or none), and
+# the scenarios each can run. A save is made in an earlier launch than the one that loads it.
 LAUNCHES=(
 	"without:none:save-without"
 	"with:mod:gathering solo prioritized dialog advance early multi area rightclick schedule reload load-into save-with-idle save-with"
 	"removed:none:load-without load-without-busy"
 	"auto:auto:schedule-auto"
+	"progression:progression:joiner"
 )
 
 for t in "${TESTS[@]}"; do
@@ -100,7 +105,7 @@ fi
 
 trap rw_cleanup EXIT
 
-# launch <copy> <run dir> <name> <mods: mod|auto|none> <scenario>...
+# launch <copy> <run dir> <name> <mods: mod|auto|progression|none> <scenario>...
 launch() {
 	local copy=$1 run=$2 name=$3 with=$4 status=0 try; shift 4
 	local list mods=("${BASE[@]}")
@@ -108,6 +113,7 @@ launch() {
 	case $with in
 	mod) mods+=("$MOD") ;;
 	auto) mods+=("$AUTO" "$MOD") ;;
+	progression) mods+=("$PROGRESSION" "$MOD") ;;
 	esac
 	mods+=("sparr.tribalgatherings.gametests=$GAMETESTS")
 	rw_prepare "$copy" "$run" "${mods[@]}"

@@ -106,7 +106,8 @@ namespace TribalGatherings
         }
 
         // VFE Tribals' wild man outcome: a VFET_Wildperson of the player's faction walks in from the
-        // map edge, with VFE Tribals' letter (RitualOutcomeEffectWorker_TribalGathering).
+        // map edge, with VFE Tribals' letter (RitualOutcomeEffectWorker_TribalGathering). With
+        // Progression: Core, he may wait for the player's answer, unspawned (Progression.SpawnJoiner).
         public static Pawn WildManJoins(Map map)
         {
             PawnKindDef kind = DefDatabase<PawnKindDef>.GetNamedSilentFail("VFET_Wildperson");
@@ -114,7 +115,7 @@ namespace TribalGatherings
                 return null;
             Pawn pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(kind, Faction.OfPlayer, PawnGenerationContext.NonPlayer,
                 forceGenerateNewPawn: true, colonistRelationChanceFactor: 20f));
-            GenSpawn.Spawn(pawn, cell, map);
+            Progression.SpawnJoiner(pawn, cell, map);
             Find.LetterStack.ReceiveLetter("VFET_WildmanLetterLabel".Translate(), "VFET_WildmanLetter".Translate(), LetterDefOf.PositiveEvent, new LookTargets(pawn));
             return pawn;
         }

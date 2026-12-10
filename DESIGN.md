@@ -65,7 +65,7 @@ What this approximates: VFE Tribals' outcome weights are fixed for the two bad o
 Effects:
 - Each attendee gets the outcome's memory, scaled by attendance as a party scales its memory.
 - Research: 2, 4, 8, or 12 points per attendee (the numbers in VFE Tribals' description), given to the startable Animal-level projects, or Neolithic ones when no Animal ones remain. The current project, if it is one of them, gets half; the rest is split among the others in random shares. With Progression: Core's setting for it (on by default), the current project gets every point when it is an Animal or Neolithic project that can be researched. Projects that complete open no research completion dialog, as in VFE Tribals' ritual, which finishes them with `doCompletionDialog` false; a prefix on `ResearchManager.FinishProject` turns it off while the points are given through `ResearchManager.AddProgress`. Letters and the rest of `FinishProject` are unchanged.
-- Visitors, with VFE Tribals' odds (`RitualOutcomeEffectWorker_TribalGathering.Apply`): half the time, a wild man joins, with a 25% chance on an encouraging outcome and 50% on an inspiring one; the other half, farm animals arrive, with a 10% chance on an uninspiring outcome, 25% on an encouraging one, and 50% on an inspiring one. VFE Tribals does both inside its ritual outcome worker, so they are copied rather than called. The wild man is a `VFET_Wildperson` of the player's faction, generated with Core's `PawnGenerator`, who walks in from the map edge. The farm animals come from Core's `FarmAnimalsWanderIn` incident. Each sends VFE Tribals' letter, and the farm animals letter is sent only if the incident ran.
+- Visitors, with VFE Tribals' odds (`RitualOutcomeEffectWorker_TribalGathering.Apply`): half the time, a wild man joins, with a 25% chance on an encouraging outcome and 50% on an inspiring one; the other half, farm animals arrive, with a 10% chance on an uninspiring outcome, 25% on an encouraging one, and 50% on an inspiring one. VFE Tribals does both inside its ritual outcome worker, so they are copied rather than called. The wild man is a `VFET_Wildperson` of the player's faction, generated with Core's `PawnGenerator`, who walks in from the map edge; with Progression: Core, he may wait for the player's answer first (see Compatibility). The farm animals come from Core's `FarmAnimalsWanderIn` incident. Each sends VFE Tribals' letter, and the farm animals letter is sent only if the incident ran.
 - A letter with the outcome, the quality level and its parts, and the research given.
 
 ## Research bench alert
@@ -78,13 +78,15 @@ No roll. If anyone attended, the faction advances to the era's tech level and ga
 
 ## Compatibility
 
-Progression: Core (`ferny.progressioncore`) changes VFE Tribals' ritual versions with transpilers on its ritual classes, which this mod's gatherings do not use. Its two settings are read by reflection from `ProgressionCore.ProgressionCoreSettings` when it is loaded:
+Progression: Core (`ferny.progressioncore`) changes VFE Tribals' ritual versions with transpilers on its ritual classes, which this mod's gatherings do not use. When it is loaded, two of its settings are read by reflection from `ProgressionCore.ProgressionCoreSettings`, and a third is followed by calling its own code:
 - `researchComplectionPercent` (default 100%): the share of the current tech level's projects, without techprints, that must be finished before advancing, when some can still be started.
 - `allPointsToSelectedProject` (default on): see the research effect above.
+- `promptForGatheringJoiners` (default on): a wild man from a gathering asks to join first. Progression replaces the ritual's `GenSpawn.Spawn` of the wild man with `ProgressionCore.GatheringJoinerPrompt.SpawnJoiner`, and this mod calls that same method, by reflection, where it would spawn him. With the setting on, it opens Progression's prompt and drops VFE Tribals' letter, which this mod sends right after; accepting spawns him and sends that letter, rejecting discards him (`PawnDiscardDecideMode.Discard`). With the setting off, it spawns him at once.
 
 Its "ready to advance" letter does not involve rituals and works as it does without this mod.
 
 ## Not covered
 
+- Progression: Core's `fasterTribalGatherings` (half the duration and cooldown) and `gatheringGrowthPoints` (growth points for children, with Biotech) are not followed.
 - Ritual mods (RitualFilter, Do The Rituals Yourselves, Ritual Size Attenuation) do not affect these gatherings.
 - The organizer's "sharing ideas" interaction and the ritual's speech are not reproduced; the organizer socializes instead.

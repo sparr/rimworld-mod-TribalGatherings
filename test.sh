@@ -23,12 +23,13 @@
 #                  joins with VFE Tribals' letter; rejected, he is discarded; with its
 #                  setting off, he joins at once
 #   faster         with Progression: Core, its faster gatherings setting: half the duration and
-#                  cooldown, era advancements unchanged, and VFE Tribals' values with it off
+#                  cooldown, era advancements unchanged, the schedule every 12 hours, and VFE
+#                  Tribals' values (and a daily schedule) with it off
 #   area           no organizer when the spot is outside every colonist's allowed area; one
 #                  colonist allowed there organizes it, and it is not called off
 #   rightclick     a real right-click (xdotool) on the disabled command opens the schedule menu;
 #                  needs a display, so it is skipped on 1.7 unless GAME_DISPLAY=gamescope
-#   schedule       the right-click daily schedule: starting by itself, a skipped day (a load
+#   schedule       the right-click schedule: starting by itself, a skipped day (a load
 #                  during its retries keeps them), stopping, and ending past Neolithic or
 #                  without its spot
 #   schedule-auto  with VFE Tribals Auto Gathering: its schedule is taken over

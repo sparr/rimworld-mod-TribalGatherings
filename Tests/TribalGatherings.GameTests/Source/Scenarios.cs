@@ -464,6 +464,11 @@ namespace TribalGatherings.GameTests
             int Cooldown() => (int)cooldown.GetValue(null);
             bool oldSetting = (bool)setting.GetValue(null);
             Check("the setting is on by default", oldSetting);
+            // A wild man from an outcome would open Progression's prompt, which pauses the game
+            // (the joiner test covers it).
+            var prompt = AccessTools.Field(Type("ProgressionCore.ProgressionCoreSettings"), "promptForGatheringJoiners");
+            bool oldPrompt = (bool)prompt.GetValue(null);
+            prompt.SetValue(null, false);
             try
             {
                 setting.SetValue(null, true);
@@ -488,16 +493,39 @@ namespace TribalGatherings.GameTests
                 Check("on: an outcome letter", LettersSince(letters).Any(l => OutcomeLetterLabels.Contains(l.Label.ToString())),
                     string.Join(", ", LettersSince(letters).Select(l => l.Label.ToString())));
 
+                // The schedule holds one every 12 hours, at the hour it was set and 12 hours later.
+                int hour = GenLocalDate.HourOfDay(CurMap);
+                string twice = "ToCommaListAnd".Translate("TG_ScheduleHour".Translate(Mathf.Min(hour, (hour + 12) % 24)).ToString(),
+                    "TG_ScheduleHour".Translate(Mathf.Max(hour, (hour + 12) % 24)).ToString()).Resolve();
+                FloatMenuOption scheduleOption = RightClick(spot);
+                Check("on: right-click offers both times", scheduleOption?.Label == "TG_ScheduleStart".Translate(twice).ToString(), scheduleOption?.Label ?? "no option");
+                scheduleOption?.action();
+                int next = Mine.Field("nextTick").GetValue<int>() - Find.TickManager.TicksGame;
+                Check("on: the first is within 12 hours", IsScheduled(spot) && next > 0 && next <= 30000, $"in {next} ticks");
+                int slot = BringScheduleForward();
+                yield return new Wait("the scheduled gathering to start", () => Gathering != null, 600);
+                int after = Mine.Field("nextTick").GetValue<int>() - slot;
+                Check("on: the next is 12 hours after it", after == 30000, $"{after} ticks");
+                yield return new Wait("the scheduled gathering to end", () => Gathering == null, GatheringTimeout);
+
                 setting.SetValue(null, false);
                 apply.Invoke(null, null);
                 Check("off: VFE Tribals' duration and cooldown", Duration(null) == 7500 && Cooldown() == 60000, $"{Duration(null)}, {Cooldown()}");
                 left = Mine.Property<int>("CooldownLeft").Value;
                 Check("off: the last gathering's cooldown is a day again", left > 30000 && left <= 60000, $"{left}");
+                slot = BringScheduleForward();
+                yield return new Wait("the scheduled gathering to start", () => Gathering != null, 600);
+                after = Mine.Field("nextTick").GetValue<int>() - slot;
+                Check("off: the next is a day after it", after == 60000, $"{after} ticks");
+                yield return new Wait("the scheduled gathering to end", () => Gathering == null, GatheringTimeout);
+                RightClick(spot)?.action();
+                Check("off: unscheduled", !IsScheduled(spot));
             }
             finally
             {
                 setting.SetValue(null, oldSetting);
                 apply.Invoke(null, null);
+                prompt.SetValue(null, oldPrompt);
             }
             List<LogMessage> e = Errors(errors);
             Check("no errors", e.Count == 0, Tests.Describe(e));
@@ -544,6 +572,20 @@ namespace TribalGatherings.GameTests
 
         private static bool IsScheduled(Thing spot) => Mine.Method("IsScheduled", spot).GetValue<bool>();
 
+        // Moves the schedule's time of day to 120 ticks from now, starts it then, and clears the
+        // cooldown. Returns that tick.
+        private static int BringScheduleForward()
+        {
+            int slot = Find.TickManager.TicksGame + 120;
+            Mine.Field("scheduledDayTick").SetValue((GenLocalDate.DayTick(CurMap) + 120) % GenDate.TicksPerDay);
+            Mine.Field("nextTick").SetValue(slot);
+            Mine.Field("lastGatheringTick").SetValue(-GenDate.TicksPerDay * 2);
+            return slot;
+        }
+
+        // The schedule's times for a local day tick, as the mod words them ("6h and 18h").
+        private static string Hours(int dayTick) => (string)AccessTools.Method(Type("TribalGatherings.GameComponent_TribalGatherings"), "Hours").Invoke(null, new object[] { dayTick });
+
         private static FloatMenuOption RightClick(Thing spot)
         {
             return Command(spot, GatheringLabel)?.RightClickFloatMenuOptions.FirstOrDefault();
@@ -585,7 +627,7 @@ namespace TribalGatherings.GameTests
             int x = Mathf.RoundToInt(r.center.x * Prefs.UIScale), y = Mathf.RoundToInt(r.center.y * Prefs.UIScale);
             Info($"command drawn at {r} with UI scale {Prefs.UIScale}; right-clicking at {x},{y} on {display}");
             System.Diagnostics.Process.Start("xdotool", $"mousemove --sync {x} {y} sleep 0.2 click 3");
-            List<string> labels = Enumerable.Range(0, GenDate.HoursPerDay).Select(h => "TG_ScheduleStart".Translate(h).ToString()).ToList();
+            List<string> labels = Enumerable.Range(0, GenDate.HoursPerDay).Select(h => "TG_ScheduleStart".Translate(Hours(h * GenDate.TicksPerHour)).ToString()).ToList();
             FloatMenuOption option = null;
             yield return new Wait("the schedule menu to open", () =>
             {
@@ -608,13 +650,13 @@ namespace TribalGatherings.GameTests
             Thing spot = Setup(TechLevel.Neolithic);
             int errors = LogSeen.Count;
             FloatMenuOption start = RightClick(spot);
-            string want = "TG_ScheduleStart".Translate(GenLocalDate.HourOfDay(CurMap)).ToString();
+            string want = "TG_ScheduleStart".Translate("TG_ScheduleHour".Translate(GenLocalDate.HourOfDay(CurMap))).ToString();
             Check("right-click offers the daily schedule", start?.Label == want, start?.Label ?? "no option");
             if (start == null) yield break;
             start.action();
             Check("scheduled", IsScheduled(spot));
             Command_Action command = Command(spot, GatheringLabel);
-            Check("the command shows the schedule", command.Desc.Contains("TG_ScheduleDescOn".Translate(GenLocalDate.HourOfDay(CurMap)).ToString()), command.Desc);
+            Check("the command shows the schedule", command.Desc.Contains("TG_ScheduleDescOn".Translate("TG_ScheduleHour".Translate(GenLocalDate.HourOfDay(CurMap))).ToString()), command.Desc);
             // Bring the next start forward instead of waiting a day.
             Mine.Field("nextTick").SetValue(Find.TickManager.TicksGame + 120);
             int letters = Find.LetterStack.LettersListForReading.Count;

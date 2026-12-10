@@ -1,11 +1,12 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using RimWorld;
 using Verse;
 
 namespace TribalGatherings
 {
-    // The tribal gathering's daily limit, and its daily schedule: a gathering spot and a local
-    // time of day at which a tribal gathering starts by itself.
+    // The tribal gathering's cooldown, and its schedule: a gathering spot and a local time of day
+    // at which a tribal gathering starts by itself, once per cooldown.
     public class GameComponent_TribalGatherings : GameComponent
     {
         // Before any gathering: far enough back for any cooldown.
@@ -29,16 +30,32 @@ namespace TribalGatherings
 
         public int CooldownLeft => lastGatheringTick + Cooldown - Find.TickManager.TicksGame;
 
+        // How often the schedule starts a gathering: once per cooldown, so every day, or every 12
+        // hours with Progression: Core's faster gatherings. At most a day, and longer than the
+        // hour of retries.
+        public static int Interval => UnityEngine.Mathf.Clamp(Cooldown, 2 * RetryTicks, GenDate.TicksPerDay);
+
+        // The hours of the day a schedule set at the local day tick starts gatherings ("6h" or
+        // "6h and 18h").
+        public static string Hours(int dayTick)
+        {
+            int interval = Interval;
+            var hours = new List<string>();
+            for (int t = dayTick % interval; t < GenDate.TicksPerDay; t += interval)
+                hours.Add("TG_ScheduleHour".Translate(t / GenDate.TicksPerHour));
+            return hours.ToCommaList(useAnd: true);
+        }
+
         public bool IsScheduled(Thing spot) => spot != null && scheduledSpot == spot;
 
-        public int ScheduledHour => scheduledDayTick / GenDate.TicksPerHour;
+        public string ScheduledHours => Hours(scheduledDayTick);
 
         public void Schedule(Thing spot)
         {
             scheduledSpot = spot;
             scheduledDayTick = GenLocalDate.DayTick(spot.Map);
             nextTick = NextAfter(Find.TickManager.TicksGame);
-            Messages.Message("TG_ScheduleOn".Translate(ScheduledHour), spot, MessageTypeDefOf.NeutralEvent, historical: false);
+            Messages.Message("TG_ScheduleOn".Translate(ScheduledHours), spot, MessageTypeDefOf.NeutralEvent, historical: false);
         }
 
         public void Unschedule(string messageKey = "TG_ScheduleOff")
@@ -49,13 +66,14 @@ namespace TribalGatherings
             Messages.Message(messageKey.Translate(), MessageTypeDefOf.NeutralEvent, historical: false);
         }
 
-        // The first game tick after `after` at the scheduled local time of day.
+        // The first game tick after `after` at one of the schedule's times (Hours).
         private int NextAfter(int after)
         {
-            int wait = scheduledDayTick - GenLocalDate.DayTick(scheduledSpot.Map);
-            if (wait <= 0)
-                wait += GenDate.TicksPerDay;
-            return after + wait;
+            int interval = Interval;
+            int day = GenDate.TicksPerDay;
+            int dayTickThen = ((GenLocalDate.DayTick(scheduledSpot.Map) + after - Find.TickManager.TicksGame) % day + day) % day;
+            int wait = ((scheduledDayTick - dayTickThen) % interval + interval) % interval;
+            return after + (wait == 0 ? interval : wait);
         }
 
         public override void GameComponentTick()
@@ -76,12 +94,13 @@ namespace TribalGatherings
                 Unschedule("TG_ScheduleCancelledTech");
                 return;
             }
+            // The next time follows the current interval, which Progression: Core's setting changes.
             if (GatheringCommands.Start(scheduledSpot, null))
-                nextTick += GenDate.TicksPerDay;
+                nextTick = NextAfter(nextTick);
             else if (now >= nextTick + RetryTicks)
             {
                 Messages.Message("TG_ScheduleSkipped".Translate(GatheringCommands.CannotStartReason(scheduledSpot, null)), scheduledSpot, MessageTypeDefOf.NeutralEvent, historical: false);
-                nextTick += GenDate.TicksPerDay;
+                nextTick = NextAfter(nextTick);
             }
         }
 
@@ -127,7 +146,7 @@ namespace TribalGatherings
                 scheduledSpot = target.Thing;
                 scheduledDayTick = dayTick;
                 nextTick = NextAfter(Find.TickManager.TicksGame);
-                Messages.Message("TG_ScheduleTakenOver".Translate(ScheduledHour), scheduledSpot, MessageTypeDefOf.NeutralEvent, historical: false);
+                Messages.Message("TG_ScheduleTakenOver".Translate(ScheduledHours), scheduledSpot, MessageTypeDefOf.NeutralEvent, historical: false);
             }
             AccessTools.Method(other.GetType(), "ClearSchedule")?.Invoke(other, null);
         }

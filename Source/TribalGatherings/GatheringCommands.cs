@@ -54,8 +54,8 @@ namespace TribalGatherings
                 GameComponent_TribalGatherings schedule = GameComponent_TribalGatherings.Get();
                 command.scheduled = schedule.IsScheduled(spot);
                 command.defaultDesc += "\n\n" + (command.scheduled == true
-                    ? "TG_ScheduleDescOn".Translate(schedule.ScheduledHour)
-                    : "TG_ScheduleDescOff".Translate());
+                    ? "TG_ScheduleDescOn".Translate(schedule.ScheduledHours)
+                    : "TG_ScheduleDescOff".Translate(GameComponent_TribalGatherings.Hours(GenLocalDate.DayTick(spot.Map))));
             }
             string reason = CannotStartReason(spot, era);
             if (reason != null)
@@ -182,12 +182,12 @@ namespace TribalGatherings
                 if (scheduled == true)
                     yield return new FloatMenuOption("TG_ScheduleStop".Translate(), () => schedule.Unschedule());
                 else
-                    yield return new FloatMenuOption("TG_ScheduleStart".Translate(GenLocalDate.HourOfDay(spot.Map)), () => schedule.Schedule(spot));
+                    yield return new FloatMenuOption("TG_ScheduleStart".Translate(GameComponent_TribalGatherings.Hours(GenLocalDate.DayTick(spot.Map))), () => schedule.Schedule(spot));
             }
         }
 
         // Core ignores every click on a disabled command (Command.GizmoOnGUIInt), which would hide
-        // this menu during the cooldown, and a schedule restarts the cooldown every day. A
+        // this menu during the cooldown, and a schedule restarts the cooldown at each of its times. A
         // right-click is handled as if the command were enabled.
         protected override GizmoResult GizmoOnGUIInt(Rect butRect, GizmoRenderParms parms)
         {

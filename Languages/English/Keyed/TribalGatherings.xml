@@ -39,14 +39,15 @@
 	<TG_QualityInspired>+2 levels from the organizer's inspiration</TG_QualityInspired>
 	<TG_QualityProgress>x{1} for ending early, {0} of the way through</TG_QualityProgress>
 	<TG_QualityProgressReason>x{1} for ending early ({2}), {0} of the way through</TG_QualityProgressReason>
-	<TG_ScheduleDescOff>Right-click to hold it here every day at this hour.</TG_ScheduleDescOff>
-	<TG_ScheduleDescOn>Held here every day at {0}h. Right-click to stop.</TG_ScheduleDescOn>
-	<TG_ScheduleStart>Hold here every day at {0}h</TG_ScheduleStart>
-	<TG_ScheduleStop>Stop the daily gathering</TG_ScheduleStop>
-	<TG_ScheduleOn>A tribal gathering will start here every day at {0}h.</TG_ScheduleOn>
-	<TG_ScheduleOff>The daily tribal gathering has been stopped.</TG_ScheduleOff>
-	<TG_ScheduleCancelled>The daily tribal gathering has been stopped: its gathering spot is gone or inactive.</TG_ScheduleCancelled>
-	<TG_ScheduleCancelledTech>The daily tribal gathering has been stopped: the tribe has moved past the neolithic era.</TG_ScheduleCancelledTech>
-	<TG_ScheduleSkipped>Today's tribal gathering was skipped: {0}</TG_ScheduleSkipped>
-	<TG_ScheduleTakenOver>The daily tribal gathering from VFE Tribals Auto Gathering now starts here every day at {0}h.</TG_ScheduleTakenOver>
+	<TG_ScheduleHour>{0}h</TG_ScheduleHour>
+	<TG_ScheduleDescOff>Right-click to hold it here every day at {0}.</TG_ScheduleDescOff>
+	<TG_ScheduleDescOn>Held here every day at {0}. Right-click to stop.</TG_ScheduleDescOn>
+	<TG_ScheduleStart>Hold here every day at {0}</TG_ScheduleStart>
+	<TG_ScheduleStop>Stop the scheduled gathering</TG_ScheduleStop>
+	<TG_ScheduleOn>A tribal gathering will start here every day at {0}.</TG_ScheduleOn>
+	<TG_ScheduleOff>The scheduled tribal gathering has been stopped.</TG_ScheduleOff>
+	<TG_ScheduleCancelled>The scheduled tribal gathering has been stopped: its gathering spot is gone or inactive.</TG_ScheduleCancelled>
+	<TG_ScheduleCancelledTech>The scheduled tribal gathering has been stopped: the tribe has moved past the neolithic era.</TG_ScheduleCancelledTech>
+	<TG_ScheduleSkipped>A scheduled tribal gathering was skipped: {0}</TG_ScheduleSkipped>
+	<TG_ScheduleTakenOver>The daily tribal gathering from VFE Tribals Auto Gathering now starts here every day at {0}.</TG_ScheduleTakenOver>
 </LanguageData>

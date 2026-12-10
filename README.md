@@ -4,11 +4,11 @@ A RimWorld mod for [Vanilla Factions Expanded - Tribals](https://steamcommunity.
 
 VFE Tribals' tribal gathering and its era advancements are rituals, and the ritual system belongs to RimWorld's expansions. Without Ideology, this mod replaces them with simpler gatherings built on the base game's parties and weddings:
 
-- Every gathering spot and campfire gets a **Tribal gathering** command (Neolithic and earlier, once a day) and an **Advance to** command for the next era, available once the current era's research is done.
+- Every gathering spot and campfire gets a **Tribal gathering** command (Neolithic and earlier, once a day, or twice with Progression: Core's faster gatherings) and an **Advance to** command for the next era, available once the current era's research is done.
 - Every colonist is invited and joins when free, as with a party. The organizer opens the gathering beside the spot while the others watch, and then everyone socializes.
 - A tribal gathering's result (ineffective, uninspiring, encouraging, or inspiring) depends on the attendees' Intellectual skill, their number, and whether it is held at a campfire. It gives VFE Tribals' mood memories, research points for the earliest available projects, and a chance of a wild man joining or farm animals arriving.
 - A gathering called off during its opening has no result; one that ends later still has one, scaled down for ending early. The message or letter says why it ended.
-- Right-click the Tribal gathering command to hold it there every day at that hour.
+- Right-click the Tribal gathering command to hold it there every day at that hour (and 12 hours later with Progression: Core's faster gatherings).
 - An advancement moves the tribe to the next tech level and gives VFE Tribals' cornerstone point.
 - The "Need research bench" alert stays hidden while a tribe with a gathering spot has selected a project its gatherings research.
 

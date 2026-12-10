@@ -23,6 +23,7 @@ rw_links=()
 rw_xvfb_pid=
 rw_inside=()
 rw_gamescope_runtime=
+rw_short_home=
 rw_steam_ok=   # set by rw_launch: 1 if Steam logged nothing for app 294100
 
 # Newest directory in $1 named $2.* (e.g. rw_newest "$RIMWORLD_COPIES" 1.7 -> 1.7.5021).
@@ -50,6 +51,7 @@ rw_cleanup() {
 	rw_links=()
 	if [ -n "$rw_xvfb_pid" ]; then kill "$rw_xvfb_pid" 2>/dev/null || true; rw_xvfb_pid=; fi
 	if [ -n "$rw_gamescope_runtime" ]; then rm -rf "$rw_gamescope_runtime"; rw_gamescope_runtime=; fi
+	if [ -n "$rw_short_home" ]; then rm -f "$rw_short_home/h"; rmdir "$rw_short_home"; rw_short_home=; fi
 }
 
 # rw_prepare <copy> <run dir> <packageId=path>...
@@ -97,8 +99,17 @@ rw_prepare() {
 # Output goes to <run dir>/stdout.txt and the log is copied to <run dir>/Player.log.
 rw_launch() {
 	local copy=$1 run=$2 mode=$3 timeout=$4; shift 4
-	local exe gameenv args=("$@")
-	gameenv=(PATH=/usr/bin:/bin HOME="$run/home" XDG_CONFIG_HOME="$run/home/.config"
+	local exe gameenv args=("$@") home=$run/home
+	# 1.6 (Unity 2022.3) reads ALSA's config at startup, building "$HOME/.asoundrc" in a
+	# 128-byte buffer. A longer path is cut short, and when the cut ends on an existing
+	# directory, the game reads it forever. A long HOME is passed as a short link instead.
+	if [ ! -f "$copy/RimWorld.dll" ] && [ $(( ${#home} + 10 )) -gt 127 ]; then
+		# A retried launch reuses the link from the first try.
+		[ -n "$rw_short_home" ] || rw_short_home=$(mktemp -d /tmp/rw-home.XXXXXX) || return 1
+		ln -sfn "$home" "$rw_short_home/h"
+		home=$rw_short_home/h
+	fi
+	gameenv=(PATH=/usr/bin:/bin HOME="$home" XDG_CONFIG_HOME="$run/home/.config"
 		XDG_DATA_HOME="$run/home/.local/share" LANG=C.UTF-8)
 	if [ -x "$copy/RimWorld" ] && [ -f "$copy/RimWorld.dll" ]; then
 		exe=./RimWorld
@@ -159,7 +170,7 @@ rw_launch() {
 		;;
 	esac
 	local wrap=()
-	[ "$timeout" -gt 0 ] && wrap=(timeout "$timeout")
+	[ "$timeout" -gt 0 ] && wrap=(timeout -k 30 "$timeout")
 	# gamescope: the game's env -i runs inside it (the sh above), so it is not repeated here.
 	local launcher=(env -i)
 	[ "$mode" = gamescope ] && launcher=("${rw_inside[@]}")
@@ -186,9 +197,9 @@ rw_launch() {
 	if [ -n "$rw_xvfb_pid" ]; then kill "$rw_xvfb_pid" 2>/dev/null || true; rw_xvfb_pid=; fi
 	find "$run/home" -name Player.log -exec cp {} "$run/Player.log" \;
 
-	if [ "$after" -gt "$before" ] && tail -n "$((after - before))" "$RW_STEAM_LOG" | grep -q 'AppID 294100'; then
+	if [ "$after" -gt "$before" ] && tail -n "$((after - before))" "$RW_STEAM_LOG" | grep -q 'AppID 294100 adding PID'; then
 		echo "FAIL Steam tracked the game:" >&2
-		tail -n "$((after - before))" "$RW_STEAM_LOG" | grep 'AppID 294100' >&2
+		tail -n "$((after - before))" "$RW_STEAM_LOG" | grep 'AppID 294100 adding PID' >&2
 		return 1
 	fi
 	rw_steam_ok=1

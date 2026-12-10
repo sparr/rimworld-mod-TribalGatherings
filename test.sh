@@ -10,6 +10,8 @@
 #                  the cooldown, and the "Need research bench" alert
 #   solo           the same with one colonist
 #   prioritized    one colonist with a prioritized cooking order, which the gathering clears
+#   dialog         research finishing one project, then several at once, opens no completion
+#                  dialog, as in VFE Tribals' ritual
 #   advance        Advance to neolithic: disabled until the research is done, VFE Tribals'
 #                  description, then the tech level, cornerstone point, and letter; a second
 #                  press starts nothing
@@ -51,7 +53,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do VERSIONS+=("$1"); shift; done
 [ "${1:-}" = -- ] && shift
 TESTS=("$@")
 [ ${#VERSIONS[@]} -gt 0 ] || VERSIONS=(1.7 1.6)
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized advance early multi area rightclick schedule schedule-auto reload add remove remove-busy)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(gathering solo prioritized dialog advance early multi area rightclick schedule schedule-auto reload add remove remove-busy)
 
 source "$ROOT/Tests/rimworld-env.sh"
 source "$ROOT/Tests/build.sh"
@@ -79,7 +81,7 @@ steps() {
 # each can run. A save is made in an earlier launch than the one that loads it.
 LAUNCHES=(
 	"without:none:save-without"
-	"with:mod:gathering solo prioritized advance early multi area rightclick schedule reload load-into save-with-idle save-with"
+	"with:mod:gathering solo prioritized dialog advance early multi area rightclick schedule reload load-into save-with-idle save-with"
 	"removed:none:load-without load-without-busy"
 	"auto:auto:schedule-auto"
 )

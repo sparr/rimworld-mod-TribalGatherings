@@ -38,6 +38,7 @@ namespace TribalGatherings.GameTests
                 case "advance": return Advance();
                 case "early": return EndedEarly();
                 case "multi": return Multi();
+                case "dialog": return ResearchDialog();
                 case "area": return AllowedArea();
                 case "rightclick": return RightClickDisabled();
                 case "schedule": return Schedule();
@@ -186,6 +187,50 @@ namespace TribalGatherings.GameTests
             Check("cooldown after the gathering", after != null && after.Disabled, Describe(after));
             List<LogMessage> e = Errors(errors);
             Check("no errors during the gathering", e.Count == 0, Tests.Describe(e));
+        }
+
+        // Research that finishes one project, then several at once, opens no completion dialog,
+        // as in VFE Tribals' ritual.
+        private static IEnumerator<Wait> ResearchDialog()
+        {
+            yield return Wait.Ticks(200);
+            Setup(TechLevel.Neolithic);
+            // With every Animal project done, the points go to the startable Neolithic ones.
+            foreach (ResearchProjectDef d in DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(d => d.techLevel == TechLevel.Animal && !d.IsFinished).ToList())
+                Find.ResearchManager.FinishProject(d, doCompletionDialog: false, null, doCompletionLetter: false);
+            List<ResearchProjectDef> pool = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(d => d.CanStartNow && d.techLevel == TechLevel.Neolithic).ToList();
+            Info($"{pool.Count} startable Neolithic projects: {string.Join(", ", pool.Select(d => d.defName))}");
+            Check("several startable Neolithic projects", pool.Count > 1, $"{pool.Count}");
+            if (pool.Count < 2) yield break;
+            var give = AccessTools.Method(Type("TribalGatherings.GatheringOutcome"), "GiveResearch");
+            int errors = LogSeen.Count;
+            foreach (bool several in new[] { false, true })
+            {
+                Find.WindowStack.TryRemove(typeof(Dialog_NodeTree), doCloseSound: false);
+                List<ResearchProjectDef> near = several ? pool : pool.Take(1).ToList();
+                foreach (ResearchProjectDef d in near)
+                    Progress[d] = d.Cost - 1f;
+                // Every share is at least a fifth of the points over the pool's size.
+                give.Invoke(null, new object[] { 10 * pool.Count });
+                string name = several ? "several" : "one";
+                Check($"{name}: the projects are finished", near.All(d => d.IsFinished), string.Join(", ", near.Where(d => !d.IsFinished).Select(d => d.defName)));
+                int dialogs = Find.WindowStack.Windows.OfType<Dialog_NodeTree>().Count();
+                Check($"{name}: no completion dialog", dialogs == 0, $"{dialogs}");
+                // The others are back where they were for the next round.
+                foreach (ResearchProjectDef d in pool.Where(d => !near.Contains(d)))
+                    Progress[d] = 0f;
+            }
+            // Research finished outside a gathering still opens vanilla's dialog.
+            Find.WindowStack.TryRemove(typeof(Dialog_NodeTree), doCloseSound: false);
+            ResearchProjectDef other = DefDatabase<ResearchProjectDef>.AllDefsListForReading.FirstOrDefault(d => d.CanStartNow && !d.IsFinished);
+            if (other != null)
+            {
+                Find.ResearchManager.AddProgress(other, other.Cost);
+                Check($"elsewhere: {other.defName} finished with its dialog", other.IsFinished && Find.WindowStack.IsOpen<Dialog_NodeTree>());
+            }
+            Find.WindowStack.TryRemove(typeof(Dialog_NodeTree), doCloseSound: false);
+            List<LogMessage> e = Errors(errors);
+            Check("no errors", e.Count == 0, Tests.Describe(e));
         }
 
         private static IEnumerator<Wait> Advance()

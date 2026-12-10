@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -139,9 +140,26 @@ namespace TribalGatherings
             pawn.needs.mood.thoughts.memories.TryGainMemory(thought);
         }
 
+        // Whether a gathering is giving research (GiveResearch).
+        internal static bool givingResearch;
+
         // Splits the points over the startable Animal-level projects, or Neolithic ones once no
-        // Animal ones are left. The current project, if it is one, takes half.
+        // Animal ones are left. The current project, if it is one, takes half. As in VFE Tribals'
+        // ritual, projects it finishes open no completion dialog.
         public static int GiveResearch(int points)
+        {
+            givingResearch = true;
+            try
+            {
+                return GiveResearchTo(points);
+            }
+            finally
+            {
+                givingResearch = false;
+            }
+        }
+
+        private static int GiveResearchTo(int points)
         {
             List<ResearchProjectDef> pool = ResearchPool();
             if (pool.Count == 0)
@@ -197,6 +215,18 @@ namespace TribalGatherings
         private static List<ResearchProjectDef> Startable(TechLevel level)
         {
             return DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(p => p.techLevel == level && p.CanStartNow).ToList();
+        }
+    }
+
+    // AddProgress finishes a project with its completion dialog. VFE Tribals' ritual finishes
+    // them without one (RitualOutcomeEffectWorker_TribalGathering.Apply), and so does a gathering.
+    [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.FinishProject))]
+    public static class ResearchManager_FinishProject_Patch
+    {
+        public static void Prefix(ref bool doCompletionDialog)
+        {
+            if (GatheringOutcome.givingResearch)
+                doCompletionDialog = false;
         }
     }
 }

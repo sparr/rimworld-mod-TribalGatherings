@@ -6,7 +6,7 @@ VFE Tribals' tribal gathering and its era advancements are rituals, and the ritu
 
 - Every gathering spot and campfire gets a **Tribal gathering** command (Neolithic and earlier, once a day, or twice with Progression: Core's faster gatherings) and an **Advance to** command for the next era, available once the current era's research is done.
 - Every colonist is invited and joins when free, as with a party. The organizer opens the gathering beside the spot while the others watch, and then everyone socializes.
-- A tribal gathering's result (ineffective, uninspiring, encouraging, or inspiring) depends on the attendees' Intellectual skill, their number, and whether it is held at a campfire. It gives VFE Tribals' mood memories, research points for the earliest available projects, and a chance of a wild man joining or farm animals arriving.
+- A tribal gathering's result (ineffective, uninspiring, encouraging, or inspiring) depends on the attendees' Intellectual skill, their number, and whether it is held at a campfire. It gives VFE Tribals' mood memories, research points for the earliest available projects, and a chance of a wild man joining or farm animals arriving. Projects it completes open no research completion dialog, as with VFE Tribals' ritual.
 - A gathering called off during its opening has no result; one that ends later still has one, scaled down for ending early. The message or letter says why it ended.
 - Right-click the Tribal gathering command to hold it there every day at that hour (and 12 hours later with Progression: Core's faster gatherings).
 - An advancement moves the tribe to the next tech level and gives VFE Tribals' cornerstone point.
@@ -14,7 +14,7 @@ VFE Tribals' tribal gathering and its era advancements are rituals, and the ritu
 
 ## Other mods
 
-- **Progression: Core**: its settings for the share of an era's research needed to advance and for giving a gathering's research to the selected project apply, its faster gatherings setting halves a tribal gathering's length and cooldown, its prompt before a wild person joins from a gathering appears, and the fires it adds to the campfire bonus (Medieval Overhaul's pyres and hearth, ReBuild: Doors and Corners' fireplaces, and VFE Medieval 2's hearths) count.
+- **Progression: Core**: its settings for the share of an era's research needed to advance, for giving a gathering's research to the selected project, for faster gatherings (half the length and cooldown), and for asking before a wild person from a gathering joins all apply, and the fires it adds to the campfire bonus (Medieval Overhaul's pyres and hearth, ReBuild: Doors and Corners' fireplaces, and VFE Medieval 2's hearths) count.
 - **VFE Tribals Auto Gathering**: its daily schedule is taken over.
 - **Ideology**: with it active, this mod does nothing and VFE Tribals' rituals are used.
 
